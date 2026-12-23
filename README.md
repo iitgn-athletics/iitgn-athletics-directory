@@ -9,8 +9,10 @@ website updates automatically without running servers or build tools.
 The directory connects four free tools so non-technical captains can run it
 end to end:
 
-- **GitHub Pages** hosts the static website (`index.html`, `styles.css`,
-  `app.js`, `data.json`, and `assets/photos/`).
+- **GitHub Pages** hosts the static two-page website (`index.html` for the
+  landing hero and team/alumni directory, `medals.html` for the dedicated
+  Inter-IIT Medal Winners page, plus `styles.css`, `app.js`, `data.json`,
+  `medals.json`, and `assets/`).
 - **Google Sheets** acts as the team database where captains review, edit,
   approve, or hide profiles.
 - **Google Apps Script** (`scripts/apps_script.gs`) receives new profile
@@ -125,7 +127,7 @@ To moderate or edit entries manually:
 ### How to add Inter-IIT Medal Winners (podium photos, videos & relay legs)
 
 1. **Highlight on profile cards:** Add the athlete's medal in the `Inter-IIT Medals` column of the Google Sheet (e.g., `Gold: 4x400m Relay (2026)`) and click **Publish to Website**.
-2. **Add podium photos & race videos to the Inter-IIT Medal Winners section:**
+2. **Add podium photos & race videos to the Inter-IIT Medal Winners page (`medals.html`):**
    - Upload your podium photo (`.jpg`) and race video (`.mp4`, keep under ~50 MB for GitHub) into `assets/medals/` in the repository.
    - Add an entry to `medals.json`:
 

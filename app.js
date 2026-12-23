@@ -29,10 +29,16 @@ document.addEventListener('DOMContentLoaded', () => {
   cacheDom();
   bindEvents();
   loadDirectory();
+  if (window.location.hash === '#add-profile' && dom.modal && dom.form) {
+    openProfileModal();
+  }
 });
 
 function cacheDom() {
   dom.meta = document.getElementById('directory-meta');
+  dom.heroCurrentCount = document.getElementById('hero-current-count');
+  dom.heroAlumniCount = document.getElementById('hero-alumni-count');
+  dom.heroSpotlight = document.getElementById('hero-medal-spotlight');
   dom.openModalBtn = document.getElementById('open-submit-modal');
   dom.tabs = Array.from(document.querySelectorAll('.tab-btn'));
   dom.countCurrent = document.getElementById('count-current');
@@ -74,15 +80,19 @@ function bindEvents() {
     });
   });
 
-  dom.searchInput.addEventListener('input', (e) => {
-    state.searchQuery = e.target.value.trim().toLowerCase();
-    renderCards();
-  });
+  if (dom.searchInput) {
+    dom.searchInput.addEventListener('input', (e) => {
+      state.searchQuery = e.target.value.trim().toLowerCase();
+      renderCards();
+    });
+  }
 
-  dom.batchFilter.addEventListener('change', (e) => {
-    state.activeBatch = e.target.value;
-    renderCards();
-  });
+  if (dom.batchFilter) {
+    dom.batchFilter.addEventListener('change', (e) => {
+      state.activeBatch = e.target.value;
+      renderCards();
+    });
+  }
 
   dom.disciplineChips.forEach((chip) => {
     chip.addEventListener('click', () => {
@@ -92,27 +102,43 @@ function bindEvents() {
     });
   });
 
-  dom.clearFiltersBtn.addEventListener('click', () => {
-    state.searchQuery = '';
-    state.activeDiscipline = 'all';
-    state.activeBatch = 'all';
-    dom.searchInput.value = '';
-    dom.batchFilter.value = 'all';
-    updateDisciplineUI();
-    renderCards();
+  if (dom.clearFiltersBtn) {
+    dom.clearFiltersBtn.addEventListener('click', () => {
+      state.searchQuery = '';
+      state.activeDiscipline = 'all';
+      state.activeBatch = 'all';
+      if (dom.searchInput) dom.searchInput.value = '';
+      if (dom.batchFilter) dom.batchFilter.value = 'all';
+      updateDisciplineUI();
+      renderCards();
+    });
+  }
+
+  if (dom.openModalBtn && dom.modal && dom.form) {
+    dom.openModalBtn.addEventListener('click', openProfileModal);
+  }
+  if (dom.closeModalBtn && dom.modal) {
+    dom.closeModalBtn.addEventListener('click', () => dom.modal.close());
+  }
+  if (dom.cancelModalBtn && dom.modal) {
+    dom.cancelModalBtn.addEventListener('click', () => dom.modal.close());
+  }
+  if (dom.closeLightboxBtn && dom.lightbox) {
+    dom.closeLightboxBtn.addEventListener('click', () => dom.lightbox.close());
+  }
+
+  if (dom.modal) attachLightDismissFallback(dom.modal);
+  if (dom.lightbox) attachLightDismissFallback(dom.lightbox);
+
+  if (dom.photoInput) dom.photoInput.addEventListener('change', handlePhotoSelect);
+  if (dom.addMedalRowBtn) dom.addMedalRowBtn.addEventListener('click', () => addMedalRow());
+  if (dom.form) dom.form.addEventListener('submit', handleFormSubmit);
+
+  window.addEventListener('hashchange', () => {
+    if (window.location.hash === '#add-profile' && dom.modal && dom.form && !dom.modal.open) {
+      openProfileModal();
+    }
   });
-
-  dom.openModalBtn.addEventListener('click', openProfileModal);
-  dom.closeModalBtn.addEventListener('click', () => dom.modal.close());
-  dom.cancelModalBtn.addEventListener('click', () => dom.modal.close());
-  dom.closeLightboxBtn.addEventListener('click', () => dom.lightbox.close());
-
-  attachLightDismissFallback(dom.modal);
-  attachLightDismissFallback(dom.lightbox);
-
-  dom.photoInput.addEventListener('change', handlePhotoSelect);
-  dom.addMedalRowBtn.addEventListener('click', () => addMedalRow());
-  dom.form.addEventListener('submit', handleFormSubmit);
 }
 
 function attachLightDismissFallback(dialog) {
@@ -143,17 +169,12 @@ function isOutsideDialog(event, dialog) {
 }
 
 async function loadDirectory() {
+  const needsDirectory = Boolean(dom.grid);
   try {
     const [dirRes, medalsRes] = await Promise.all([
-      fetch('data.json', { cache: 'no-cache' }),
+      needsDirectory ? fetch('data.json', { cache: 'no-cache' }) : Promise.resolve(null),
       fetch('medals.json', { cache: 'no-cache' }).catch(() => null),
     ]);
-    if (!dirRes.ok) {
-      throw new Error(`HTTP ${dirRes.status}`);
-    }
-    const data = await dirRes.json();
-    state.updatedAt = data.updatedAt || '';
-    state.members = sortMembers(Array.isArray(data.members) ? data.members : []);
 
     if (medalsRes && medalsRes.ok) {
       const medalsData = await medalsRes.json();
@@ -162,13 +183,23 @@ async function loadDirectory() {
       state.medalsEntries = [];
     }
 
-    refreshDirectoryUI();
+    if (needsDirectory) {
+      if (!dirRes || !dirRes.ok) {
+        throw new Error(`HTTP ${dirRes ? dirRes.status : 'unknown'}`);
+      }
+      const data = await dirRes.json();
+      state.updatedAt = data.updatedAt || '';
+      state.members = sortMembers(Array.isArray(data.members) ? data.members : []);
+      refreshDirectoryUI();
+      renderHeroSpotlight();
+    }
+
     renderMedalsSection();
   } catch (err) {
-    dom.meta.textContent = 'Could not load directory data.';
-    dom.emptyState.hidden = false;
+    if (dom.meta) dom.meta.textContent = 'Could not load directory data.';
+    if (dom.emptyState) dom.emptyState.hidden = false;
   } finally {
-    dom.loadingState.hidden = true;
+    if (dom.loadingState) dom.loadingState.hidden = true;
   }
 }
 
@@ -185,12 +216,16 @@ function updateMetaAndCounts() {
   const currentCount = state.members.filter((m) => m.status === 'current').length;
   const alumniCount = state.members.filter((m) => m.status === 'alumni').length;
 
-  dom.countCurrent.textContent = String(currentCount);
-  dom.countAlumni.textContent = String(alumniCount);
-  dom.countAll.textContent = String(total);
+  if (dom.countCurrent) dom.countCurrent.textContent = String(currentCount);
+  if (dom.countAlumni) dom.countAlumni.textContent = String(alumniCount);
+  if (dom.countAll) dom.countAll.textContent = String(total);
+  if (dom.heroCurrentCount) dom.heroCurrentCount.textContent = String(currentCount);
+  if (dom.heroAlumniCount) dom.heroAlumniCount.textContent = String(alumniCount);
 
-  const updatedPart = state.updatedAt ? ` · Updated ${state.updatedAt}` : '';
-  dom.meta.textContent = `${total} ${total === 1 ? 'athlete' : 'athletes'}${updatedPart}`;
+  if (dom.meta) {
+    const updatedPart = state.updatedAt ? ` · Updated ${state.updatedAt}` : '';
+    dom.meta.textContent = `${total} ${total === 1 ? 'athlete' : 'athletes'}${updatedPart}`;
+  }
 }
 
 function populateBatchDropdown() {
@@ -681,8 +716,10 @@ async function handlePhotoSelect(event) {
 function resetPhotoState() {
   state.photoBase64 = '';
   state.photoDataUrl = '';
-  dom.photoPreview.removeAttribute('src');
-  dom.photoPreview.hidden = true;
+  if (dom.photoPreview) {
+    dom.photoPreview.src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+    dom.photoPreview.hidden = true;
+  }
 }
 
 function compressSquareJpeg(file, size, maxBytes) {
@@ -904,17 +941,111 @@ function formatMedalsList(medals) {
     .filter(Boolean);
 }
 
-function renderMedalsSection() {
-  const entries = state.medalsEntries;
-  dom.countMedals.textContent = String(entries.length);
-  dom.medalsGrid.innerHTML = '';
-
-  if (entries.length === 0) {
-    dom.medalsEmpty.hidden = false;
+function renderHeroSpotlight() {
+  if (!dom.heroSpotlight || state.medalsEntries.length === 0) {
     return;
   }
 
-  dom.medalsEmpty.hidden = true;
+  const entry = state.medalsEntries[0];
+  const frag = document.createDocumentFragment();
+
+  const head = document.createElement('div');
+  head.className = 'medal-card-head';
+
+  const medalRaw = String(entry.medal || 'Medal').trim();
+  const tierClass = /silver/i.test(medalRaw)
+    ? 'medal-tier-pill--silver'
+    : /bronze/i.test(medalRaw)
+      ? 'medal-tier-pill--bronze'
+      : '';
+  const tierPill = document.createElement('span');
+  tierPill.className = `medal-tier-pill ${tierClass}`.trim();
+  tierPill.textContent = medalRaw;
+  head.appendChild(tierPill);
+
+  const meetText = String(entry.meet || entry.year || '').trim();
+  if (meetText) {
+    const meetEl = document.createElement('span');
+    meetEl.className = 'medal-meet';
+    meetEl.textContent = meetText;
+    head.appendChild(meetEl);
+  }
+  frag.appendChild(head);
+
+  const title = document.createElement('h2');
+  title.className = 'spotlight-title';
+  title.textContent = entry.event || 'Inter-IIT Medal';
+  frag.appendChild(title);
+
+  if (entry.video) {
+    const videoSrc = String(entry.video).trim();
+    const isDirectVideo = /\.(mp4|webm|mov)(\?.*)?$/i.test(videoSrc) || !/^https?:\/\//i.test(videoSrc);
+    if (isDirectVideo) {
+      const video = document.createElement('video');
+      video.className = 'spotlight-video';
+      video.controls = true;
+      video.playsInline = true;
+      video.preload = 'metadata';
+      if (entry.podiumPhoto) video.poster = entry.podiumPhoto;
+      video.src = videoSrc;
+      frag.appendChild(video);
+    }
+  }
+
+  if (entry.summary) {
+    const summary = document.createElement('p');
+    summary.className = 'medal-summary';
+    summary.textContent = entry.summary;
+    frag.appendChild(summary);
+  }
+
+  const legs = Array.isArray(entry.legs) ? entry.legs : [];
+  if (legs.length > 0) {
+    const list = document.createElement('ol');
+    list.className = 'relay-legs';
+    legs.forEach((item, index) => {
+      const li = document.createElement('li');
+      li.className = 'relay-leg-row';
+
+      const legLabel = document.createElement('span');
+      legLabel.className = 'relay-leg-num';
+      legLabel.textContent = item.leg || `Leg ${index + 1}`;
+
+      const athleteName = document.createElement('span');
+      athleteName.className = 'relay-leg-name';
+      athleteName.textContent = item.athlete || '';
+
+      li.append(legLabel, athleteName);
+      list.appendChild(li);
+    });
+    frag.appendChild(list);
+  }
+
+  const link = document.createElement('a');
+  link.href = 'medals.html';
+  link.className = 'spotlight-link';
+  link.textContent = 'All Inter-IIT Medals';
+  frag.appendChild(link);
+
+  dom.heroSpotlight.replaceChildren(frag);
+}
+
+function renderMedalsSection() {
+  const entries = state.medalsEntries;
+  if (dom.countMedals) {
+    dom.countMedals.textContent = String(entries.length);
+  }
+  if (!dom.medalsGrid) {
+    return;
+  }
+  dom.medalsGrid.innerHTML = '';
+
+  if (entries.length === 0) {
+    if (dom.medalsEmpty) dom.medalsEmpty.hidden = false;
+    return;
+  }
+
+  if (dom.medalsEmpty) dom.medalsEmpty.hidden = true;
   const frag = document.createDocumentFragment();
 
   entries.forEach((entry) => {
@@ -936,7 +1067,11 @@ function renderMedalsSection() {
     tierPill.appendChild(document.createTextNode(medalRaw));
     head.appendChild(tierPill);
 
-    const meetText = [entry.meet, entry.year].filter(Boolean).join(' · ');
+    const meetStr = String(entry.meet || '').trim();
+    const yearStr = entry.year ? String(entry.year).trim() : '';
+    const meetText = meetStr && yearStr && !meetStr.includes(yearStr)
+      ? `${meetStr} · ${yearStr}`
+      : (meetStr || yearStr);
     if (meetText) {
       const meetEl = document.createElement('span');
       meetEl.className = 'medal-meet';
