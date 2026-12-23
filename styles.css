@@ -354,18 +354,20 @@ body {
 
 .card-header {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 14px;
+  text-align: center;
+  gap: 12px;
   min-width: 0;
 }
 
 .avatar-wrap {
-  flex: 0 0 84px;
-  width: 84px;
-  height: 84px;
+  flex: 0 0 128px;
+  width: 128px;
+  height: 128px;
   border-radius: 50%;
   overflow: hidden;
-  border: 1px solid var(--border);
+  border: 2px solid var(--border);
   background-color: var(--surface-muted);
 }
 
@@ -384,7 +386,7 @@ body {
   align-items: center;
   justify-content: center;
   font-weight: 700;
-  font-size: 1.375rem;
+  font-size: 2rem;
   color: var(--surface);
   background-color: var(--accent);
 }
