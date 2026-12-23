@@ -1,4 +1,4 @@
-const APPS_SCRIPT_URL = 'REPLACE_WITH_YOUR_APPS_SCRIPT_WEB_APP_URL';
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxAAhP2eZf6cxXATEfeafHSqQQO2CwtGajk6UENCfd1tSo7MwhvKoMsBZQFPKOTNQYS/exec';
 
 const AVATAR_COLORS = [
   '#c23b22',
@@ -476,8 +476,10 @@ function createSvgIcon(type) {
 
 function safeHttpUrl(raw) {
   if (!raw) return '';
+  const trimmed = raw.trim();
+  const candidate = /^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(trimmed) ? trimmed : `https://${trimmed}`;
   try {
-    const parsed = new URL(raw.trim());
+    const parsed = new URL(candidate);
     if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
       return parsed.href;
     }
