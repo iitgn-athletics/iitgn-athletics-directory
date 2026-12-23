@@ -106,10 +106,9 @@ def parse_members(csv_text: str) -> list[dict]:
             "categories": parse_tags(row.get("Category", "")),
             "events": row.get("Events", ""),
             "pb": row.get("Personal Best", ""),
+            "medals": row.get("Inter-IIT Medals", ""),
             "photo": row.get("Photo Filename", ""),
-            "location": row.get("Current Location / Role", ""),
             "linkedin": row.get("LinkedIn", ""),
-            "helpTags": parse_tags(row.get("Can Help With", ""), limit=3),
         }
 
         show_phone = row.get("Show Phone", "").lower() == "yes"

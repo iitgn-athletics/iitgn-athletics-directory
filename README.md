@@ -43,7 +43,7 @@ The sync script reads approved members directly from a published CSV feed of
 your Google Sheet.
 
 1. Create a new Google Sheet (for example, `IITGN Athletics Directory`).
-2. In row 1, add these exact 12 column headers in order:
+2. In row 1, add these exact 13 column headers in order:
 
 | Column | Header | Expected values |
 | :--- | :--- | :--- |
@@ -54,11 +54,12 @@ your Google Sheet.
 | E | `Category` | Comma-separated disciplines (for example, `Sprinter, Jumper`) |
 | F | `Events` | Events list (for example, `100m, Long Jump`) |
 | G | `Personal Best` | Optional PB (for example, `100m: 11.2s`) |
-| H | `Phone` | 10-digit or `+91` phone number |
-| I | `Show Phone` | `Yes` or `No` |
-| J | `Photo Filename` | Auto-filled on website upload (e.g., `rohan-sharma-2026.jpg`), or optional |
-| K | `LinkedIn` | Full LinkedIn profile URL (optional) |
-| L | `Approved` | `Yes` to show on the site, `No` to hide |
+| H | `Inter-IIT Medals` | Optional medal highlight (e.g., `Gold: 4x400m Relay (2026)`) |
+| I | `Phone` | 10-digit or `+91` phone number |
+| J | `Show Phone` | `Yes` or `No` |
+| K | `Photo Filename` | Auto-filled on website upload (e.g., `rohan-sharma-2026.jpg`), or optional |
+| L | `LinkedIn` | Full LinkedIn profile URL (optional) |
+| M | `Approved` | `Yes` to show on the site, `No` to hide |
 
 3. Go to **File** → **Share** → **Publish to web**.
 4. Choose your roster sheet tab (not **Entire Document**) and select
@@ -113,13 +114,42 @@ To moderate or edit entries manually:
 
 - **Edit details:** Update any cell directly in the Google Sheet (for example,
   fixing a typo, updating a personal best, or changing `Show Phone` to `No`).
-- **Hide a profile temporarily:** Change `Approved` in column L from `Yes` to
+- **Hide a profile temporarily:** Change `Approved` in the `Approved` column from `Yes` to
   `No`. The row stays in your Sheet, but the sync script excludes it from the
   website.
 - **Remove a profile permanently:** Delete the member's row from the Sheet.
 - **Publish your changes:** In the Google Sheet toolbar, click
   **Athletics Directory** → **Publish to Website**. Wait about 30 seconds for
   GitHub Actions to regenerate `data.json` and update the live page.
+
+### How to add Inter-IIT Medal Winners (podium photos, videos & relay legs)
+
+1. **Highlight on profile cards:** Add the athlete's medal in the `Inter-IIT Medals` column of the Google Sheet (e.g., `Gold: 4x400m Relay (2026)`) and click **Publish to Website**.
+2. **Add podium photos & race videos to the Inter-IIT Medal Winners section:**
+   - Upload your podium photo (`.jpg`) and race video (`.mp4`, keep under ~50 MB for GitHub) into `assets/medals/` in the repository.
+   - Add an entry to `medals.json`:
+
+```json
+{
+  "entries": [
+    {
+      "year": 2026,
+      "medal": "Gold",
+      "event": "Men's 4x400m Relay",
+      "meet": "Inter-IIT Sports Meet 2026",
+      "podiumPhoto": "assets/medals/inter-iit-2026-relay-podium.jpg",
+      "video": "assets/medals/inter-iit-2026-relay.mp4",
+      "summary": "Short description of the race and squad.",
+      "legs": [
+        { "leg": "Leg 1", "athlete": "Athlete One", "note": "49.8s" },
+        { "leg": "Leg 2", "athlete": "Athlete Two", "note": "49.2s" },
+        { "leg": "Leg 3", "athlete": "Athlete Three", "note": "50.1s" },
+        { "leg": "Leg 4", "athlete": "Abhitej Singh Bhullar", "note": "48.9s anchor" }
+      ]
+    }
+  ]
+}
+```
 
 ### How members submit photos
 

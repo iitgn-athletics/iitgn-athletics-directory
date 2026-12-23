@@ -52,6 +52,9 @@
             All <span id="count-all" class="tab-count">0</span>
           </button>
         </div>
+        <a href="#medals-section" class="medals-jump-link">
+          Inter-IIT Medals <span id="count-medals" class="tab-count">0</span>
+        </a>
       </nav>
 
       <search class="filter-bar" aria-label="Filter athletes">
@@ -61,7 +64,7 @@
             type="search"
             id="search-input"
             class="search-input"
-            placeholder="Search name, event, batch, city..."
+            placeholder="Search name, event, batch, medal..."
             autocomplete="off"
           >
           <label class="visually-hidden" for="batch-filter">Filter by batch year</label>
@@ -97,6 +100,18 @@
         <p class="empty-copy">Try clearing your search or switching tabs.</p>
         <button type="button" id="clear-filters" class="btn btn-secondary">Clear filters</button>
       </div>
+
+      <section id="medals-section" class="medals-section" aria-labelledby="medals-heading">
+        <div class="medals-header">
+          <h2 id="medals-heading" class="medals-title">Inter-IIT Medal Winners</h2>
+          <p class="medals-subtitle">Podium moments, race videos, and relay leg breakdowns.</p>
+        </div>
+        <div id="medals-grid" class="medals-grid"></div>
+        <div id="medals-empty" class="empty-state" hidden>
+          <p class="empty-title">No Inter-IIT medal highlights added yet.</p>
+          <p class="empty-copy">Podium photos and race videos will appear here once uploaded.</p>
+        </div>
+      </section>
     </main>
 
     <footer class="site-footer">
@@ -216,8 +231,8 @@
           </div>
 
           <div class="form-field form-field--full">
-            <label for="field-help-tags">Can Help With <span class="field-hint">(up to 3, comma-separated)</span></label>
-            <input type="text" id="field-help-tags" name="helpTags" placeholder="e.g. Placements, Sprinting, Grad School">
+            <label for="field-medals">Inter-IIT Medals <span class="field-hint">(optional)</span></label>
+            <input type="text" id="field-medals" name="medals" placeholder="e.g. Gold: 4x400m Relay (2026)">
           </div>
 
           <div class="form-field form-field--full photo-field">
