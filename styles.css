@@ -1382,6 +1382,36 @@ dialog.photo-lightbox[open] {
     grid-column: 3;
     justify-self: stretch;
   }
+  .medal-row-media {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.medal-row-media {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.medal-media-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.medal-media-field--full {
+  grid-column: 1 / -1;
+}
+
+.medal-media-status {
+  font-size: 0.75rem;
+  color: var(--ink-subtle);
 }
 
 .checkbox-inline {

@@ -6,8 +6,8 @@
   <meta name="robots" content="noindex, nofollow">
   <title>IITGN Athletics Directory</title>
   <link rel="icon" type="image/png" href="assets/iitgn-athletics-logo.png">
-  <link rel="stylesheet" href="styles.css?v=20261224">
-  <script src="app.js?v=20261224" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261224b">
+  <script src="app.js?v=20261224b" defer></script>
 </head>
 <body>
   <header class="site-nav">
@@ -230,15 +230,23 @@
             >
           </div>
 
-          <div class="form-field form-field--full">
+          <div class="form-field">
             <label for="field-program">Program</label>
             <select id="field-program" name="program">
               <option value="">Select program (optional)</option>
               <option value="BTech">BTech</option>
+              <option value="BTech Dual Major">BTech Dual Major</option>
+              <option value="BTech-MTech Dual Degree">BTech-MTech Dual Degree</option>
               <option value="MTech">MTech</option>
+              <option value="MSc">MSc</option>
               <option value="PhD">PhD</option>
               <option value="Other">Other</option>
             </select>
+          </div>
+
+          <div class="form-field">
+            <label for="field-branch">Branch / Discipline</label>
+            <input type="text" id="field-branch" name="branch" placeholder="e.g. Civil Engineering, CSE">
           </div>
 
           <fieldset class="form-field form-field--full category-fieldset" id="field-categories">

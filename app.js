@@ -475,8 +475,8 @@ function formatCollegeYears(member) {
 
   let duration = 0;
   if (/^btech$/i.test(baseProg)) duration = 4;
+  else if (/^(btech dual major|btech-mtech dual degree|phd)$/i.test(baseProg)) duration = 5;
   else if (/^(mtech|msc|ma)$/i.test(baseProg)) duration = 2;
-  else if (/^phd$/i.test(baseProg)) duration = 5;
 
   const yearSpan = duration ? `${end - duration}-${end}` : String(end);
   return baseProg ? `${baseProg} ${yearSpan}` : `Batch ${end}`;
@@ -665,7 +665,99 @@ function addMedalRow() {
   removeBtn.textContent = 'Remove';
   removeBtn.addEventListener('click', () => row.remove());
 
-  row.append(tierSelect, eventInput, yearInput, perfInput, removeBtn);
+  const mediaWrap = document.createElement('div');
+  mediaWrap.className = 'medal-row-media';
+
+  const photoField = document.createElement('label');
+  photoField.className = 'medal-media-field';
+  photoField.textContent = 'Podium photo (optional)';
+  const photoInput = document.createElement('input');
+  photoInput.type = 'file';
+  photoInput.accept = 'image/*';
+  photoInput.dataset.role = 'podium-photo';
+  const photoStatus = document.createElement('span');
+  photoStatus.className = 'medal-media-status';
+  photoInput.addEventListener('change', async () => {
+    const file = photoInput.files && photoInput.files[0];
+    row._podiumPhotoBase64 = '';
+    row._podiumPhotoDataUrl = '';
+    photoStatus.textContent = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      photoInput.value = '';
+      setFormStatus('Please select a valid podium image file.', 'error');
+      return;
+    }
+    try {
+      const dataUrl = await compressImageJpeg(file, 960, 180 * 1024, false);
+      row._podiumPhotoDataUrl = dataUrl;
+      row._podiumPhotoBase64 = dataUrl.replace(/^data:image\/jpeg;base64,/, '');
+      photoStatus.textContent = `Ready: ${file.name}`;
+      clearFormStatus();
+    } catch {
+      photoInput.value = '';
+      setFormStatus('Could not process that podium photo.', 'error');
+    }
+  });
+  photoField.append(photoInput, photoStatus);
+
+  const videoFileField = document.createElement('label');
+  videoFileField.className = 'medal-media-field';
+  videoFileField.textContent = 'Video clip (optional, max 12 MB)';
+  const videoInput = document.createElement('input');
+  videoInput.type = 'file';
+  videoInput.accept = 'video/*';
+  videoInput.dataset.role = 'medal-video-file';
+  const videoStatus = document.createElement('span');
+  videoStatus.className = 'medal-media-status';
+  videoInput.addEventListener('change', () => {
+    const file = videoInput.files && videoInput.files[0];
+    row._videoBase64 = '';
+    row._videoExt = '';
+    videoStatus.textContent = '';
+    if (!file) return;
+    const maxBytes = 12 * 1024 * 1024;
+    if (file.size > maxBytes) {
+      videoInput.value = '';
+      setFormStatus(
+        'Video clip is over 12 MB — upload it to Google Drive or YouTube and paste the link below.',
+        'error'
+      );
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = String(reader.result || '');
+      const commaIdx = result.indexOf(',');
+      row._videoBase64 = commaIdx >= 0 ? result.slice(commaIdx + 1) : '';
+      const extMatch = /\.([a-zA-Z0-9]+)$/.exec(file.name);
+      row._videoExt = extMatch ? extMatch[1].toLowerCase() : 'mp4';
+      videoStatus.textContent = `Ready: ${file.name}`;
+      clearFormStatus();
+    };
+    reader.onerror = () => {
+      videoInput.value = '';
+      setFormStatus('Could not read that video file.', 'error');
+    };
+    reader.readAsDataURL(file);
+  });
+  videoFileField.append(videoInput, videoStatus);
+
+  const videoUrlField = document.createElement('label');
+  videoUrlField.className = 'medal-media-field medal-media-field--full';
+  videoUrlField.textContent = 'Or video link (Google Drive / YouTube, optional)';
+  const videoUrlInput = document.createElement('input');
+  videoUrlInput.type = 'text';
+  videoUrlInput.inputMode = 'url';
+  videoUrlInput.autocapitalize = 'none';
+  videoUrlInput.autocorrect = 'off';
+  videoUrlInput.spellcheck = false;
+  videoUrlInput.dataset.role = 'medal-video-url';
+  videoUrlInput.placeholder = 'https://drive.google.com/... or https://youtu.be/...';
+  videoUrlField.appendChild(videoUrlInput);
+
+  mediaWrap.append(photoField, videoFileField, videoUrlField);
+  row.append(tierSelect, eventInput, yearInput, perfInput, removeBtn, mediaWrap);
   dom.medalRows.appendChild(row);
   eventInput.focus();
 }
@@ -673,6 +765,7 @@ function addMedalRow() {
 function collectMedalsInput() {
   const rows = Array.from(dom.medalRows.querySelectorAll('.medal-row'));
   const formatted = [];
+  const entries = [];
 
   for (const row of rows) {
     const tier = row.querySelector('select').value;
@@ -680,8 +773,9 @@ function collectMedalsInput() {
     const eventName = inputs[0].value.trim();
     const yearRaw = inputs[1].value.trim();
     const perf = inputs[2].value.trim();
+    const videoUrlRaw = row.querySelector('input[data-role="medal-video-url"]').value.trim();
 
-    if (!eventName && !yearRaw && !perf) {
+    if (!eventName && !yearRaw && !perf && !videoUrlRaw && !row._podiumPhotoBase64 && !row._videoBase64) {
       continue;
     }
 
@@ -692,11 +786,29 @@ function collectMedalsInput() {
       };
     }
 
+    let videoUrl = '';
+    if (videoUrlRaw) {
+      videoUrl = safeHttpUrl(videoUrlRaw);
+      if (!videoUrl || !videoUrlRaw.includes('.')) {
+        return { error: 'Please enter a valid video link (e.g. Google Drive or YouTube URL).' };
+      }
+    }
+
     const details = perf ? `${yearNum}, ${perf}` : String(yearNum);
     formatted.push(`${tier}: ${eventName} (${details})`);
+    entries.push({
+      medal: tier,
+      event: perf ? `${eventName} (${perf})` : eventName,
+      year: yearNum,
+      podiumPhotoBase64: row._podiumPhotoBase64 || '',
+      podiumPhotoDataUrl: row._podiumPhotoDataUrl || '',
+      videoUrl,
+      videoBase64: row._videoBase64 || '',
+      videoExt: row._videoExt || 'mp4',
+    });
   }
 
-  return { value: formatted.join('; ') };
+  return { value: formatted.join('; '), entries };
 }
 
 function setFormStatus(message, type) {
@@ -726,7 +838,7 @@ async function handlePhotoSelect(event) {
   }
 
   try {
-    const dataUrl = await compressSquareJpeg(file, 400, 60 * 1024);
+    const dataUrl = await compressImageJpeg(file, 400, 60 * 1024, true);
     state.photoDataUrl = dataUrl;
     state.photoBase64 = dataUrl.replace(/^data:image\/jpeg;base64,/, '');
     dom.photoPreview.src = dataUrl;
@@ -747,29 +859,41 @@ function resetPhotoState() {
   }
 }
 
-function compressSquareJpeg(file, size, maxBytes) {
+function compressImageJpeg(file, maxDim, maxBytes, squareCrop) {
   return new Promise((resolve, reject) => {
     const objectUrl = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => {
       URL.revokeObjectURL(objectUrl);
-      const side = Math.min(img.naturalWidth, img.naturalHeight);
-      const sx = (img.naturalWidth - side) / 2;
-      // Bias vertical crop slightly above center so portrait head + neckline are visible
-      const sy = img.naturalHeight > img.naturalWidth
-        ? (img.naturalHeight - side) * 0.25
-        : (img.naturalHeight - side) / 2;
+      let sx = 0;
+      let sy = 0;
+      let sw = img.naturalWidth;
+      let sh = img.naturalHeight;
+      let dw = maxDim;
+      let dh = maxDim;
+
+      if (squareCrop) {
+        const side = Math.min(sw, sh);
+        sx = (sw - side) / 2;
+        sy = sh > sw ? (sh - side) * 0.25 : (sh - side) / 2;
+        sw = side;
+        sh = side;
+      } else {
+        const scale = Math.min(1, maxDim / Math.max(sw, sh));
+        dw = Math.max(1, Math.round(sw * scale));
+        dh = Math.max(1, Math.round(sh * scale));
+      }
 
       const canvas = document.createElement('canvas');
-      canvas.width = size;
-      canvas.height = size;
+      canvas.width = dw;
+      canvas.height = dh;
       const ctx = canvas.getContext('2d');
       if (!ctx) {
         reject(new Error('Canvas 2D unavailable'));
         return;
       }
 
-      ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, dw, dh);
       let dataUrl = canvas.toDataURL('image/jpeg', 0.8);
       const approxBytes = Math.ceil((dataUrl.length - 'data:image/jpeg;base64,'.length) * 0.75);
       if (approxBytes > maxBytes) {
@@ -799,7 +923,8 @@ async function handleFormSubmit(event) {
   const name = String(formData.get('name') || '').trim();
   const status = String(formData.get('status') || '').trim();
   const batch = Number.parseInt(String(formData.get('batch') || ''), 10);
-  const program = String(formData.get('program') || '').trim();
+  const rawProgram = String(formData.get('program') || '').trim();
+  const rawBranch = String(formData.get('branch') || '').trim();
   const categories = formData.getAll('categories').map((v) => String(v).trim()).filter(Boolean);
   const events = String(formData.get('events') || '').trim();
   const pb = String(formData.get('pb') || '').trim();
@@ -817,6 +942,7 @@ async function handleFormSubmit(event) {
     return;
   }
   const medals = medalsResult.value;
+  const medalEntries = medalsResult.entries;
 
   if (!name) {
     setFormStatus('Full Name is required.', 'error');
@@ -836,15 +962,23 @@ async function handleFormSubmit(event) {
     return;
   }
 
-  const existingMatch = findMatchingMemberIndex(name, batch, normalizedPhone) >= 0;
-  if (!existingMatch && categories.length === 0) {
+  const existingIdx = findMatchingMemberIndex(name, batch, normalizedPhone);
+  const existingMember = existingIdx >= 0 ? state.members[existingIdx] : null;
+  if (!existingMember && categories.length === 0) {
     setFormStatus('Please select at least one discipline.', 'error');
     return;
   }
-  if (!existingMatch && !events) {
+  if (!existingMember && !events) {
     setFormStatus('Events are required.', 'error');
     return;
   }
+
+  const existingProgParts = String(existingMember?.program || '').split(',');
+  const existingBaseProg = existingProgParts[0].trim();
+  const existingBranch = existingProgParts.slice(1).join(',').trim();
+  const baseProgram = rawProgram || (rawBranch ? existingBaseProg : '');
+  const branch = rawBranch || (rawProgram ? existingBranch : '');
+  const program = [baseProgram, branch].filter(Boolean).join(', ');
 
   const payload = {
     name,
@@ -855,6 +989,15 @@ async function handleFormSubmit(event) {
     events,
     pb,
     medals,
+    medalEntries: medalEntries.map((entry) => ({
+      medal: entry.medal,
+      event: entry.event,
+      year: entry.year,
+      podiumPhotoBase64: entry.podiumPhotoBase64,
+      videoUrl: entry.videoUrl,
+      videoBase64: entry.videoBase64,
+      videoExt: entry.videoExt,
+    })),
     phone: normalizedPhone,
     showPhone,
     linkedin,

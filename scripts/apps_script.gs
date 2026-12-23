@@ -92,7 +92,11 @@ function doPost(e) {
       const base64Clean = String(payload.photoBase64)
         .replace(/^data:image\/[a-zA-Z0-9.+-]+;base64,/, "")
         .trim();
-      uploadPhotoToGitHub_(photoFilename, base64Clean, `chore: upload photo for ${name}`);
+      putGitHubFile_(`assets/photos/${encodeURIComponent(photoFilename)}`, base64Clean, `chore: upload photo for ${name}`);
+    }
+
+    if (Array.isArray(payload.medalEntries) && payload.medalEntries.length > 0) {
+      syncMedalEntriesToGitHub_(payload.medalEntries, name);
     }
 
     const rowData = {
@@ -169,23 +173,37 @@ function getGitHubConfig_() {
   return { token, owner, repo };
 }
 
-function uploadPhotoToGitHub_(filename, base64Content, commitMessage) {
-  const { token, owner, repo } = getGitHubConfig_();
-  const url = `https://api.github.com/repos/${owner}/${repo}/contents/assets/photos/${encodeURIComponent(filename)}`;
-  const headers = {
+function getGitHubHeaders_(token) {
+  return {
     Authorization: `Bearer ${token}`,
     Accept: "application/vnd.github+json",
     "X-GitHub-Api-Version": "2022-11-28",
   };
+}
 
-  let sha = null;
-  const getResp = UrlFetchApp.fetch(url, {
+function getGitHubFile_(repoPath) {
+  const { token, owner, repo } = getGitHubConfig_();
+  const url = `https://api.github.com/repos/${owner}/${repo}/contents/${repoPath}`;
+  const resp = UrlFetchApp.fetch(url, {
     method: "get",
-    headers,
+    headers: getGitHubHeaders_(token),
     muteHttpExceptions: true,
   });
-  if (getResp.getResponseCode() === 200) {
-    sha = JSON.parse(getResp.getContentText()).sha || null;
+  if (resp.getResponseCode() !== 200) {
+    return null;
+  }
+  return JSON.parse(resp.getContentText());
+}
+
+function putGitHubFile_(repoPath, base64Content, commitMessage, knownSha) {
+  const { token, owner, repo } = getGitHubConfig_();
+  const url = `https://api.github.com/repos/${owner}/${repo}/contents/${repoPath}`;
+  const headers = getGitHubHeaders_(token);
+
+  let sha = knownSha || null;
+  if (!sha) {
+    const existing = getGitHubFile_(repoPath);
+    sha = existing ? existing.sha || null : null;
   }
 
   const body = {
@@ -205,7 +223,90 @@ function uploadPhotoToGitHub_(filename, base64Content, commitMessage) {
   });
   const code = putResp.getResponseCode();
   if (code < 200 || code >= 300) {
-    throw new Error(`GitHub photo upload failed (${code}): ${putResp.getContentText()}`);
+    throw new Error(`GitHub file upload failed (${code}): ${putResp.getContentText()}`);
+  }
+}
+
+function syncMedalEntriesToGitHub_(medalEntries, athleteName) {
+  const fileInfo = getGitHubFile_("medals.json");
+  let medalsDoc = { entries: [] };
+  let medalsSha = null;
+  if (fileInfo && fileInfo.content) {
+    medalsSha = fileInfo.sha || null;
+    const decoded = Utilities.newBlob(Utilities.base64Decode(fileInfo.content)).getDataAsString("UTF-8");
+    const parsed = JSON.parse(decoded);
+    if (parsed && Array.isArray(parsed.entries)) {
+      medalsDoc = parsed;
+    }
+  }
+
+  let changed = false;
+  medalEntries.forEach((raw) => {
+    const medal = String(raw.medal || "").trim();
+    const eventName = String(raw.event || "").trim();
+    const year = Number(raw.year);
+    const hasMedia = Boolean(
+      (raw.podiumPhotoBase64 && String(raw.podiumPhotoBase64).trim()) ||
+      (raw.videoBase64 && String(raw.videoBase64).trim()) ||
+      (raw.videoUrl && String(raw.videoUrl).trim())
+    );
+    if (!medal || !eventName || !year || !hasMedia) return;
+
+    const eventStem = eventName.replace(/\([^)]*\)/g, "").trim().toLowerCase();
+    const baseId = slugify_(`inter-iit-${year}-${eventStem || eventName}`);
+    let existing = medalsDoc.entries.find((e) => {
+      if (e.id === baseId) return true;
+      const eStem = String(e.event || "").replace(/\([^)]*\)/g, "").trim().toLowerCase();
+      return Number(e.year) === year && String(e.medal || "").toLowerCase() === medal.toLowerCase() && eStem === eventStem;
+    });
+
+    const entryId = existing ? (existing.id || baseId) : baseId;
+    let podiumPhotoPath = existing ? existing.podiumPhoto || "" : "";
+    let videoPath = existing ? existing.video || "" : "";
+
+    if (raw.podiumPhotoBase64 && String(raw.podiumPhotoBase64).trim()) {
+      const photoFile = `${entryId}-podium.jpg`;
+      const cleanPhoto = String(raw.podiumPhotoBase64).replace(/^data:image\/[a-zA-Z0-9.+-]+;base64,/, "").trim();
+      putGitHubFile_(`assets/medals/${encodeURIComponent(photoFile)}`, cleanPhoto, `chore: upload podium photo for ${eventName}`);
+      podiumPhotoPath = `assets/medals/${photoFile}`;
+    }
+
+    if (raw.videoBase64 && String(raw.videoBase64).trim()) {
+      const ext = /^(mp4|mov|webm)$/i.test(String(raw.videoExt || "")) ? String(raw.videoExt).toLowerCase() : "mp4";
+      const videoFile = `${entryId}.${ext}`;
+      const cleanVideo = String(raw.videoBase64).replace(/^data:[^;]+;base64,/, "").trim();
+      putGitHubFile_(`assets/medals/${encodeURIComponent(videoFile)}`, cleanVideo, `chore: upload medal video for ${eventName}`);
+      videoPath = `assets/medals/${videoFile}`;
+    } else if (raw.videoUrl && String(raw.videoUrl).trim()) {
+      videoPath = String(raw.videoUrl).trim();
+    }
+
+    if (existing) {
+      if (podiumPhotoPath) existing.podiumPhoto = podiumPhotoPath;
+      if (videoPath) existing.video = videoPath;
+      if (!Array.isArray(existing.legs) || existing.legs.length === 0) {
+        const winners = Array.isArray(existing.winners) ? existing.winners : [];
+        if (winners.indexOf(athleteName) === -1) winners.push(athleteName);
+        existing.winners = winners;
+      }
+    } else {
+      medalsDoc.entries.unshift({
+        id: entryId,
+        year,
+        medal,
+        event: eventName,
+        meet: `Inter-IIT Sports Meet ${year}`,
+        podiumPhoto: podiumPhotoPath,
+        video: videoPath,
+        winners: [athleteName],
+      });
+    }
+    changed = true;
+  });
+
+  if (changed) {
+    const encodedJson = Utilities.base64Encode(JSON.stringify(medalsDoc, null, 2) + "\n", Utilities.Charset.UTF_8);
+    putGitHubFile_("medals.json", encodedJson, `chore: update medals.json from ${athleteName}`, medalsSha);
   }
 }
 
