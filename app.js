@@ -621,10 +621,9 @@ function addMedalRow() {
   eventInput.placeholder = 'Event (e.g. 4x100m Relay)';
 
   const yearInput = document.createElement('input');
-  yearInput.type = 'number';
+  yearInput.type = 'text';
   yearInput.inputMode = 'numeric';
-  yearInput.min = '2008';
-  yearInput.max = '2035';
+  yearInput.maxLength = 4;
   yearInput.setAttribute('aria-label', 'Medal year');
   yearInput.placeholder = 'Year (2026)';
 

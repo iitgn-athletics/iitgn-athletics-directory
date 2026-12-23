@@ -1319,8 +1319,15 @@ dialog.photo-lightbox[open] {
 
 @media (min-width: 520px) {
   .medal-row {
-    grid-template-columns: 110px 88px minmax(0, 1fr) auto;
+    grid-template-columns: 120px minmax(0, 1fr) 104px;
     align-items: center;
+  }
+  .medal-row-perf {
+    grid-column: 1 / 3;
+  }
+  .medal-row-remove {
+    grid-column: 3;
+    justify-self: stretch;
   }
 }
 
