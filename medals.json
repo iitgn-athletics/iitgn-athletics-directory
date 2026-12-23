@@ -1,3 +1,19 @@
 {
-  "entries": []
+  "entries": [
+    {
+      "id": "inter-iit-2026-4x100m",
+      "year": 2026,
+      "medal": "Gold",
+      "event": "4x100m Relay (43.55s)",
+      "meet": "Inter-IIT Sports Meet 2026",
+      "video": "assets/medals/inter-iit-2026-4x100m.mp4",
+      "summary": "Gold medal in 43.55s. IITGN is in Lane 4 (white jersey).",
+      "legs": [
+        { "leg": "Leg 1", "athlete": "Darshan Maturi" },
+        { "leg": "Leg 2", "athlete": "Chandan Samrit" },
+        { "leg": "Leg 3", "athlete": "Abhitej Singh Bhullar" },
+        { "leg": "Leg 4", "athlete": "Kshitij Giri" }
+      ]
+    }
+  ]
 }
