@@ -29,18 +29,13 @@ end to end:
 
 Complete these four steps once to launch the live directory for your club.
 
-### 1. Create the GitHub organization and repository
+### 1. GitHub organization, repository, and Pages (Done)
 
-You host the website and photos in a shared club repository so ownership does
-not depend on one student's personal account.
+This repository is already hosted under the **`iitgn-athletics`** GitHub
+organization and published with GitHub Pages from the `main` branch (`/ (root)`):
 
-1. Create a GitHub organization for the club (for example, `iitgn-athletics`)
-   and push this repository to it.
-2. Open your repository on GitHub and go to **Settings** → **Pages**.
-3. Under **Build and deployment**, set **Source** to **Deploy from a branch**.
-4. Select the `main` branch and the `/ (root)` folder, then click **Save**.
-5. Wait a minute for GitHub Pages to publish your site URL (for example,
-   `https://iitgn-athletics.github.io/iitgn-athletics-directory/`).
+- Repository: `https://github.com/iitgn-athletics/iitgn-athletics-directory`
+- Live site: `https://iitgn-athletics.github.io/iitgn-athletics-directory/`
 
 ### 2. Set up the Google Sheet and publish as CSV
 
@@ -55,14 +50,14 @@ your Google Sheet.
 | A | `Full Name` | Member's full name |
 | B | `Status` | `current` or `alumni` |
 | C | `Batch Year` | 4-digit year (for example, `2026`) |
-| D | `Program` | `BTech`, `MTech`, `PhD`, or similar |
+| D | `Program` | `BTech`, `MTech`, `PhD`, optionally with branch (e.g., `BTech, Civil Engineering`) |
 | E | `Category` | Comma-separated disciplines (for example, `Sprinter, Jumper`) |
 | F | `Events` | Events list (for example, `100m, Long Jump`) |
 | G | `Personal Best` | Optional PB (for example, `100m: 11.2s`) |
 | H | `Phone` | 10-digit or `+91` phone number |
 | I | `Show Phone` | `Yes` or `No` |
 | J | `Photo Filename` | Image filename in `assets/photos/` (optional) |
-| K | `Current Location / Role` | City, company, or grad school (optional) |
+| K | `Current Location / Role` | Optional / leave blank (not shown on website cards; LinkedIn covers alumni roles) |
 | L | `LinkedIn` | Full LinkedIn profile URL (optional) |
 | M | `Can Help With` | Up to 3 comma-separated mentoring topics (optional) |
 | N | `Approved` | `Yes` to show on the site, `No` to hide |
@@ -87,8 +82,8 @@ Website** button inside your Google Sheet.
 5. Back in Apps Script, open **Project Settings** → **Script Properties** and
    add these three properties:
    - `GITHUB_TOKEN`: Your fine-grained GitHub PAT.
-   - `GITHUB_OWNER`: Your GitHub organization or username.
-   - `GITHUB_REPO`: Your repository name.
+   - `GITHUB_OWNER`: `iitgn-athletics`
+   - `GITHUB_REPO`: `iitgn-athletics-directory`
 6. Click **Deploy** → **New deployment**, select **Web app**, set
    **Execute as** to **Me**, and set **Who has access** to **Anyone**.
 7. Click **Deploy**, authorize the requested permissions, and copy the Web App
@@ -141,8 +136,7 @@ to incoming captains:
    repository, and update `GITHUB_TOKEN` in Apps Script **Project Settings** →
    **Script Properties**.
 3. **Move graduating seniors to alumni:** In the Google Sheet, change each
-   graduating senior's `Status` from `current` to `alumni` and update their
-   `Current Location / Role`.
+   graduating senior's `Status` from `current` to `alumni`.
 4. **Publish and verify:** Click **Athletics Directory** →
    **Publish to Website** in the Sheet, wait about 30 seconds, and confirm that
    the live GitHub Pages site shows the updated **Current Team** and **Alumni**
