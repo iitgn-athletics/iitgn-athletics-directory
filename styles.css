@@ -452,33 +452,23 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-.card-location {
-  margin: 0;
-  font-size: 0.875rem;
-  color: var(--ink-muted);
-}
-
-.help-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.help-tag {
-  padding: 2px 8px;
-  border-radius: var(--radius-sm);
-  background-color: var(--surface-muted);
-  color: var(--ink-muted);
-  font-size: 0.75rem;
-}
-
 .card-actions {
   margin-top: auto;
   padding-top: 8px;
   border-top: 1px solid var(--border);
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   gap: 8px;
+}
+
+.contact-phone {
+  font-size: 0.875rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  user-select: all;
 }
 
 .action-btn {
@@ -500,14 +490,22 @@ body {
   transition: background-color 140ms ease, border-color 140ms ease;
 }
 
-.action-btn:hover {
-  background-color: var(--surface-muted);
+.help-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
-.action-btn--whatsapp {
-  background-color: var(--whatsapp-bg);
-  border-color: var(--whatsapp-ink);
-  color: var(--whatsapp-ink);
+.help-tag {
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-muted);
+  color: var(--ink-muted);
+  font-size: 0.75rem;
+}
+
+.action-btn:hover {
+  background-color: var(--surface-muted);
 }
 
 .action-btn svg {

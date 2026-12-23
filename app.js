@@ -228,7 +228,6 @@ function getFilteredMembers() {
         member.events || '',
         Array.isArray(member.categories) ? member.categories.join(' ') : '',
         member.batch ? String(member.batch) : '',
-        member.location || '',
       ]
         .join(' ')
         .toLowerCase();
@@ -332,13 +331,6 @@ function createAthleteCard(member) {
     card.appendChild(pbEl);
   }
 
-  if (member.location) {
-    const locEl = document.createElement('p');
-    locEl.className = 'card-location';
-    locEl.textContent = member.location;
-    card.appendChild(locEl);
-  }
-
   const helpTags = Array.isArray(member.helpTags) ? member.helpTags.slice(0, 3) : [];
   if (helpTags.length > 0) {
     const tagsRow = document.createElement('div');
@@ -388,6 +380,11 @@ function getAvatarColor(name) {
   return AVATAR_COLORS[hash % AVATAR_COLORS.length];
 }
 
+function formatPhoneDisplay(e164) {
+  const m = /^\+91(\d{5})(\d{5})$/.exec(e164);
+  return m ? `+91 ${m[1]} ${m[2]}` : e164;
+}
+
 function buildCardActions(member) {
   const phone = normalizePhoneE164(member.phone || '');
   const linkedin = safeHttpUrl(member.linkedin || '');
@@ -399,24 +396,10 @@ function buildCardActions(member) {
   row.className = 'card-actions';
 
   if (phone) {
-    const waDigits = phone.replace(/^\+/, '');
-    const waLink = document.createElement('a');
-    waLink.className = 'action-btn action-btn--whatsapp';
-    waLink.href = `https://wa.me/${waDigits}`;
-    waLink.target = '_blank';
-    waLink.rel = 'noopener noreferrer';
-    waLink.setAttribute('aria-label', `WhatsApp ${member.name}`);
-    waLink.appendChild(createSvgIcon('whatsapp'));
-    waLink.appendChild(document.createTextNode('WhatsApp'));
-    row.appendChild(waLink);
-
-    const callLink = document.createElement('a');
-    callLink.className = 'action-btn';
-    callLink.href = `tel:${phone}`;
-    callLink.setAttribute('aria-label', `Call ${member.name}`);
-    callLink.appendChild(createSvgIcon('phone'));
-    callLink.appendChild(document.createTextNode('Call'));
-    row.appendChild(callLink);
+    const phoneEl = document.createElement('span');
+    phoneEl.className = 'contact-phone';
+    phoneEl.textContent = formatPhoneDisplay(phone);
+    row.appendChild(phoneEl);
   }
 
   if (linkedin) {
@@ -600,7 +583,6 @@ async function handleFormSubmit(event) {
   const pb = String(formData.get('pb') || '').trim();
   const rawPhone = String(formData.get('phone') || '').trim();
   const showPhone = formData.get('showPhone') !== null;
-  const location = String(formData.get('location') || '').trim();
   const linkedin = String(formData.get('linkedin') || '').trim();
   const helpTags = String(formData.get('helpTags') || '')
     .split(',')
@@ -645,7 +627,6 @@ async function handleFormSubmit(event) {
     pb,
     phone: normalizedPhone,
     showPhone,
-    location,
     linkedin,
     helpTags,
     photoBase64: state.photoBase64,
@@ -662,7 +643,6 @@ async function handleFormSubmit(event) {
       events,
       pb,
       photo: state.photoDataUrl || '',
-      location,
       linkedin: safeHttpUrl(linkedin),
       helpTags,
     };

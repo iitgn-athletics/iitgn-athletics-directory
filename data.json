@@ -6,200 +6,265 @@
       "status": "current",
       "batch": 2028,
       "program": "BTech",
-      "categories": ["Sprinter"],
+      "categories": [
+        "Sprinter"
+      ],
       "events": "100m, 200m, 4x100m Relay",
       "pb": "100m: 12.64s | 200m: 26.10s",
       "phone": "+919825011223",
       "photo": "",
-      "location": "IITGN Campus, Palaj",
       "linkedin": "https://www.linkedin.com/in/diya-nair-iitgn",
-      "helpTags": ["Start Blocks", "First-Year Onboarding"]
+      "helpTags": [
+        "Start Blocks",
+        "First-Year Onboarding"
+      ]
     },
     {
       "name": "Abhitej Singh Bhullar",
       "status": "current",
       "batch": 2027,
-      "program": "BTech",
-      "categories": ["Sprinter"],
+      "program": "BTech, Civil Engineering",
+      "categories": [
+        "Sprinter"
+      ],
       "events": "100m, 400m, 400m Hurdles",
       "pb": "100m: 11.3s | 400m: 52s | 400mH: 59.58s",
-      "photo": "abhitej-singh-bhullar-2027.jpg",
-      "location": "Civil Engineering, IITGN"
+      "photo": "abhitej-singh-bhullar-2027.jpg"
     },
     {
       "name": "Rohan Deshmukh",
       "status": "current",
       "batch": 2027,
       "program": "BTech",
-      "categories": ["Jumper"],
+      "categories": [
+        "Jumper"
+      ],
       "events": "Long Jump, Triple Jump",
       "pb": "Long Jump: 6.72m | Triple Jump: 13.85m",
       "phone": "+919879144556",
       "photo": "",
-      "location": "IITGN Campus, Palaj",
-      "helpTags": ["Run-up Calibration", "Plyometrics"]
+      "helpTags": [
+        "Run-up Calibration",
+        "Plyometrics"
+      ]
     },
     {
       "name": "Sneha Kulkarni",
       "status": "current",
       "batch": 2027,
       "program": "MTech",
-      "categories": ["Middle Distance"],
+      "categories": [
+        "Middle Distance"
+      ],
       "events": "800m, 1500m",
       "pb": "800m: 2:21.40 | 1500m: 4:58.12",
       "photo": "",
-      "location": "IITGN Campus, Palaj",
       "linkedin": "https://www.linkedin.com/in/sneha-kulkarni-iitgn",
-      "helpTags": ["Pacing Strategy", "MTech Balance"]
+      "helpTags": [
+        "Pacing Strategy",
+        "MTech Balance"
+      ]
     },
     {
       "name": "Aarav Sharma",
       "status": "current",
       "batch": 2026,
       "program": "BTech",
-      "categories": ["Sprinter", "Multi"],
+      "categories": [
+        "Sprinter",
+        "Multi"
+      ],
       "events": "100m, 400m, 4x100m Relay",
       "pb": "100m: 10.94s | 400m: 49.82s",
       "phone": "+919898022334",
       "photo": "",
-      "location": "IITGN Campus, Palaj",
       "linkedin": "https://www.linkedin.com/in/aarav-sharma-iitgn",
-      "helpTags": ["Sprint Mechanics", "Inter-IIT Prep", "Strength Training"]
+      "helpTags": [
+        "Sprint Mechanics",
+        "Inter-IIT Prep",
+        "Strength Training"
+      ]
     },
     {
       "name": "Meera Iyer",
       "status": "current",
       "batch": 2026,
       "program": "BTech",
-      "categories": ["Thrower"],
+      "categories": [
+        "Thrower"
+      ],
       "events": "Shot Put, Discus Throw",
       "pb": "Shot Put: 11.45m | Discus: 36.20m",
       "phone": "+919724055667",
       "photo": "",
-      "location": "IITGN Campus, Palaj",
-      "helpTags": ["Throws Technique", "Gym Programming"]
+      "helpTags": [
+        "Throws Technique",
+        "Gym Programming"
+      ]
     },
     {
       "name": "Ishaan Verma",
       "status": "current",
       "batch": 2025,
       "program": "BTech",
-      "categories": ["Multi", "Sprinter"],
+      "categories": [
+        "Multi",
+        "Sprinter"
+      ],
       "events": "Decathlon, 400m Hurdles",
       "pb": "400mH: 55.30s | Decathlon: 5640 pts",
       "photo": "",
-      "location": "IITGN Campus, Palaj",
       "linkedin": "https://www.linkedin.com/in/ishaan-verma-iitgn",
-      "helpTags": ["Hurdle Rhythm", "Recovery & Mobility"]
+      "helpTags": [
+        "Hurdle Rhythm",
+        "Recovery & Mobility"
+      ]
     },
     {
       "name": "Vikramaditya Rao",
       "status": "current",
       "batch": 2025,
       "program": "PhD",
-      "categories": ["Long Distance"],
+      "categories": [
+        "Long Distance"
+      ],
       "events": "5000m, 10000m, Half Marathon",
       "pb": "5000m: 16:08.50 | HM: 1:14:22",
       "phone": "+919909933445",
       "photo": "",
-      "location": "IITGN Campus, Palaj",
       "linkedin": "https://www.linkedin.com/in/vikramaditya-rao-phd",
-      "helpTags": ["Mileage Build-up", "Nutrition", "PhD Research"]
+      "helpTags": [
+        "Mileage Build-up",
+        "Nutrition",
+        "PhD Research"
+      ]
     },
     {
       "name": "Ananya Joshi",
       "status": "alumni",
       "batch": 2024,
       "program": "BTech",
-      "categories": ["Sprinter"],
+      "categories": [
+        "Sprinter"
+      ],
       "events": "200m, 400m, 4x400m Relay",
       "pb": "200m: 25.42s | 400m: 57.90s",
       "phone": "+919811166778",
       "photo": "",
-      "location": "Product Analyst @ Razorpay, Bengaluru",
       "linkedin": "https://www.linkedin.com/in/ananya-joshi-iitgn",
-      "helpTags": ["Product Roles", "400m Conditioning", "Resume Review"]
+      "helpTags": [
+        "Product Roles",
+        "400m Conditioning",
+        "Resume Review"
+      ]
     },
     {
       "name": "Siddharth Menon",
       "status": "alumni",
       "batch": 2024,
       "program": "MTech",
-      "categories": ["Thrower"],
+      "categories": [
+        "Thrower"
+      ],
       "events": "Javelin Throw, Shot Put",
       "pb": "Javelin: 58.40m",
       "photo": "",
-      "location": "Mechanical Engineer @ Ather Energy, Bengaluru",
       "linkedin": "https://www.linkedin.com/in/siddharth-menon-iitgn",
-      "helpTags": ["Javelin Approach", "EV Hardware Careers"]
+      "helpTags": [
+        "Javelin Approach",
+        "EV Hardware Careers"
+      ]
     },
     {
       "name": "Kabir Malhotra",
       "status": "alumni",
       "batch": 2023,
       "program": "BTech",
-      "categories": ["Long Distance", "Middle Distance"],
+      "categories": [
+        "Long Distance",
+        "Middle Distance"
+      ],
       "events": "1500m, 5000m",
       "pb": "1500m: 4:09.85 | 5000m: 15:48.10",
       "phone": "+919820077889",
       "photo": "",
-      "location": "Software Engineer @ Google, Hyderabad",
       "linkedin": "https://www.linkedin.com/in/kabir-malhotra-iitgn",
-      "helpTags": ["SWE Interviews", "Marathon Training"]
+      "helpTags": [
+        "SWE Interviews",
+        "Marathon Training"
+      ]
     },
     {
       "name": "Arjun Sengupta",
       "status": "alumni",
       "batch": 2022,
       "program": "PhD",
-      "categories": ["Middle Distance"],
+      "categories": [
+        "Middle Distance"
+      ],
       "events": "1500m, 3000m Steeplechase",
       "pb": "1500m: 4:14.20 | 3000m SC: 9:52.40",
       "photo": "",
-      "location": "Postdoc Fellow @ ETH Zurich",
       "linkedin": "https://www.linkedin.com/in/arjun-sengupta-phd",
-      "helpTags": ["PhD Applications", "Europe Postdocs", "Track Intervals"]
+      "helpTags": [
+        "PhD Applications",
+        "Europe Postdocs",
+        "Track Intervals"
+      ]
     },
     {
       "name": "Priya Krishnan",
       "status": "alumni",
       "batch": 2022,
       "program": "BTech",
-      "categories": ["Jumper"],
+      "categories": [
+        "Jumper"
+      ],
       "events": "High Jump, Long Jump",
       "pb": "High Jump: 1.64m | Long Jump: 5.48m",
       "phone": "+919945088990",
       "photo": "",
-      "location": "Data Scientist @ Microsoft, Bengaluru",
       "linkedin": "https://www.linkedin.com/in/priya-krishnan-iitgn",
-      "helpTags": ["ML / Data Science", "Ankle Rehab"]
+      "helpTags": [
+        "ML / Data Science",
+        "Ankle Rehab"
+      ]
     },
     {
       "name": "Neha Gupta",
       "status": "alumni",
       "batch": 2021,
       "program": "BTech",
-      "categories": ["Sprinter"],
+      "categories": [
+        "Sprinter"
+      ],
       "events": "100m, 4x100m Relay",
       "pb": "100m: 12.38s",
       "phone": "+919833099001",
       "photo": "",
-      "location": "Consultant @ Bain & Company, Mumbai",
-      "helpTags": ["Management Consulting", "Relay Handoffs"]
+      "helpTags": [
+        "Management Consulting",
+        "Relay Handoffs"
+      ]
     },
     {
       "name": "Rahul Chatterjee",
       "status": "alumni",
       "batch": 2020,
       "program": "BTech",
-      "categories": ["Multi", "Jumper"],
+      "categories": [
+        "Multi",
+        "Jumper"
+      ],
       "events": "Pole Vault, Decathlon",
       "pb": "Pole Vault: 4.10m | Decathlon: 5910 pts",
       "phone": "+919874011220",
       "photo": "",
-      "location": "Founder @ TrackPulse, Pune",
       "linkedin": "https://www.linkedin.com/in/rahul-chatterjee-iitgn",
-      "helpTags": ["Startups & Fundraising", "Alumni Network"]
+      "helpTags": [
+        "Startups & Fundraising",
+        "Alumni Network"
+      ]
     }
   ]
 }
