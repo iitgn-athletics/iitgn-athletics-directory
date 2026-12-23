@@ -43,7 +43,7 @@ The sync script reads approved members directly from a published CSV feed of
 your Google Sheet.
 
 1. Create a new Google Sheet (for example, `IITGN Athletics Directory`).
-2. In row 1, add these exact 14 column headers in order:
+2. In row 1, add these exact 12 column headers in order:
 
 | Column | Header | Expected values |
 | :--- | :--- | :--- |
@@ -56,11 +56,9 @@ your Google Sheet.
 | G | `Personal Best` | Optional PB (for example, `100m: 11.2s`) |
 | H | `Phone` | 10-digit or `+91` phone number |
 | I | `Show Phone` | `Yes` or `No` |
-| J | `Photo Filename` | Image filename in `assets/photos/` (optional) |
-| K | `Current Location / Role` | Optional / leave blank (not shown on website cards; LinkedIn covers alumni roles) |
-| L | `LinkedIn` | Full LinkedIn profile URL (optional) |
-| M | `Can Help With` | Up to 3 comma-separated mentoring topics (optional) |
-| N | `Approved` | `Yes` to show on the site, `No` to hide |
+| J | `Photo Filename` | Auto-filled on website upload (e.g., `rohan-sharma-2026.jpg`), or optional |
+| K | `LinkedIn` | Full LinkedIn profile URL (optional) |
+| L | `Approved` | `Yes` to show on the site, `No` to hide |
 
 3. Go to **File** → **Share** → **Publish to web**.
 4. Choose your roster sheet tab (not **Entire Document**) and select
@@ -115,13 +113,22 @@ To moderate or edit entries manually:
 
 - **Edit details:** Update any cell directly in the Google Sheet (for example,
   fixing a typo, updating a personal best, or changing `Show Phone` to `No`).
-- **Hide a profile temporarily:** Change `Approved` in column N from `Yes` to
+- **Hide a profile temporarily:** Change `Approved` in column L from `Yes` to
   `No`. The row stays in your Sheet, but the sync script excludes it from the
   website.
 - **Remove a profile permanently:** Delete the member's row from the Sheet.
 - **Publish your changes:** In the Google Sheet toolbar, click
   **Athletics Directory** → **Publish to Website**. Wait about 30 seconds for
   GitHub Actions to regenerate `data.json` and update the live page.
+
+### How members submit photos
+
+Members do **not** need GitHub access or a separate Google Form to upload a photo:
+
+1. On the website, they click **`+ Add / Update Profile`** and pick an image in **Profile Photo**.
+2. Their browser automatically center-crops and compresses it to a `400×400` JPEG (`< 60 KB`).
+3. On submit, `apps_script.gs` commits the image to `assets/photos/<name>-<batch>.jpg` in this GitHub repository, fills in `Photo Filename` in the Sheet, and triggers the site rebuild (~30 seconds).
+4. If a captain adds a photo manually instead, upload the image to `assets/photos/` in GitHub and put its exact filename in the `Photo Filename` column.
 
 ## Annual graduation handoff checklist
 
