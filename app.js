@@ -1490,17 +1490,98 @@ function medalTextMatchesEntry(text, entry) {
   return Boolean(eventStem && lower.includes(eventStem));
 }
 
+function isRelayEventText(text) {
+  return /\b(relay|4x\d+|medley)\b/i.test(String(text || ''));
+}
+
+function parseMedalString(rawText) {
+  const raw = String(rawText || '').trim();
+  const match = /^(gold|silver|bronze)\s*:\s*([^(]+?)(?:\s*\(([^)]+)\))?$/i.exec(raw);
+  if (!match) return null;
+  const medal = match[1].charAt(0).toUpperCase() + match[1].slice(1).toLowerCase();
+  const eventBase = match[2].trim();
+  const inner = match[3] || '';
+  const yearMatch = /\b(20\d{2})\b/.exec(inner);
+  if (!yearMatch) return null;
+  const year = Number(yearMatch[1]);
+  const perf = inner
+    .replace(yearMatch[1], '')
+    .replace(/^[\s,|]+|[\s,|]+$/g, '')
+    .trim();
+  return {
+    medal,
+    year,
+    eventBase,
+    eventStem: eventBase.toLowerCase(),
+    perf,
+    isRelay: isRelayEventText(eventBase),
+  };
+}
+
+function getCombinedMedalEntries() {
+  const combined = state.medalsEntries.map((entry, idx) => ({
+    ...entry,
+    id: getMedalEntryId(entry, idx),
+    legs: Array.isArray(entry.legs) ? entry.legs.map((l) => ({ ...l })) : [],
+    winners: Array.isArray(entry.winners) ? [...entry.winners] : [],
+  }));
+
+  const autoRelayMap = new Map();
+
+  state.members.forEach((member) => {
+    formatMedalsList(member.medals).forEach((rawText) => {
+      const existing = combined.find((e) => medalTextMatchesEntry(rawText, e));
+      if (existing) {
+        if (isRelayEventText(existing.event) && !entryIncludesAthlete(existing, member.name)) {
+          existing.legs.push({
+            leg: `Leg ${existing.legs.length + 1}`,
+            athlete: member.name,
+          });
+        }
+        return;
+      }
+
+      const parsed = parseMedalString(rawText);
+      if (!parsed || !parsed.isRelay) return;
+
+      const key = `${parsed.medal.toLowerCase()}-${parsed.year}-${parsed.eventStem}`;
+      if (!autoRelayMap.has(key)) {
+        autoRelayMap.set(key, {
+          id: slugifyName(`inter-iit-${parsed.year}-${parsed.eventStem}`),
+          year: parsed.year,
+          medal: parsed.medal,
+          event: parsed.perf ? `${parsed.eventBase} (${parsed.perf})` : parsed.eventBase,
+          meet: `Inter-IIT Sports Meet ${parsed.year}`,
+          legs: [],
+        });
+      }
+      const group = autoRelayMap.get(key);
+      if (parsed.perf && !group.event.includes(parsed.perf)) {
+        group.event = `${parsed.eventBase} (${parsed.perf})`;
+      }
+      if (!entryIncludesAthlete(group, member.name)) {
+        group.legs.push({
+          leg: `Leg ${group.legs.length + 1}`,
+          athlete: member.name,
+        });
+      }
+    });
+  });
+
+  const autoEntries = Array.from(autoRelayMap.values()).sort((a, b) => (Number(b.year) || 0) - (Number(a.year) || 0));
+  return [...combined, ...autoEntries];
+}
+
 function getMemberMedalItems(member) {
   const items = [];
-  const matchedEntryIndices = new Set();
+  const allEntries = getCombinedMedalEntries();
 
-  // 1. Auto-inherit medals from medals.json entries listing this athlete
-  state.medalsEntries.forEach((entry, idx) => {
+  // 1. Auto-inherit medals from medals.json & auto-clubbed relay entries listing this athlete
+  allEntries.forEach((entry, idx) => {
     if (entryIncludesAthlete(entry, member.name)) {
-      matchedEntryIndices.add(idx);
       items.push({
         text: formatMedalEntryText(entry),
-        entryId: getMedalEntryId(entry, idx),
+        entryId: entry.id,
         hasVideo: Boolean(entry.video),
         _entryIdx: idx,
       });
@@ -1510,7 +1591,7 @@ function getMemberMedalItems(member) {
   // 2. Merge sheet-sourced member.medals without duplicating linked entries
   formatMedalsList(member.medals).forEach((rawText) => {
     const existingItem = items.find(
-      (it) => it._entryIdx !== undefined && medalTextMatchesEntry(rawText, state.medalsEntries[it._entryIdx])
+      (it) => it._entryIdx !== undefined && medalTextMatchesEntry(rawText, allEntries[it._entryIdx])
     );
     if (existingItem) {
       existingItem.text = rawText;
@@ -1518,7 +1599,7 @@ function getMemberMedalItems(member) {
     }
 
     let linkedIdx = -1;
-    state.medalsEntries.forEach((entry, idx) => {
+    allEntries.forEach((entry, idx) => {
       if (linkedIdx === -1 && medalTextMatchesEntry(rawText, entry)) {
         linkedIdx = idx;
       }
@@ -1526,8 +1607,8 @@ function getMemberMedalItems(member) {
 
     items.push({
       text: rawText,
-      entryId: linkedIdx >= 0 ? getMedalEntryId(state.medalsEntries[linkedIdx], linkedIdx) : '',
-      hasVideo: linkedIdx >= 0 ? Boolean(state.medalsEntries[linkedIdx].video) : false,
+      entryId: linkedIdx >= 0 ? allEntries[linkedIdx].id : '',
+      hasVideo: linkedIdx >= 0 ? Boolean(allEntries[linkedIdx].video) : false,
     });
   });
 
@@ -1687,7 +1768,7 @@ function renderHeroSpotlight() {
 }
 
 function renderMedalsSection() {
-  const entries = state.medalsEntries;
+  const entries = getCombinedMedalEntries();
   if (dom.countMedals) {
     dom.countMedals.textContent = String(entries.length);
   }

@@ -369,14 +369,34 @@ function syncMedalEntriesToGitHub_(medalEntries, athleteName) {
     const entryId = existing ? (existing.id || baseId) : baseId;
     const media = uploadMedalMedia_(entryId, eventName, raw);
 
+    const isRelay = /\b(relay|4x\d+|medley)\b/i.test(eventName);
+
     if (existing) {
       if (media.podiumPhotoPath) existing.podiumPhoto = media.podiumPhotoPath;
       if (media.videoPath) existing.video = media.videoPath;
-      if (!Array.isArray(existing.legs) || existing.legs.length === 0) {
+      if (isRelay || (Array.isArray(existing.legs) && existing.legs.length > 0)) {
+        const legs = Array.isArray(existing.legs) ? existing.legs : [];
+        const hasAthlete = legs.some((l) => String((l && l.athlete) || "").trim().toLowerCase() === athleteName.toLowerCase());
+        if (!hasAthlete) {
+          legs.push({ leg: `Leg ${legs.length + 1}`, athlete: athleteName });
+        }
+        existing.legs = legs;
+      } else {
         const winners = Array.isArray(existing.winners) ? existing.winners : [];
         if (winners.indexOf(athleteName) === -1) winners.push(athleteName);
         existing.winners = winners;
       }
+    } else if (isRelay) {
+      medalsDoc.entries.unshift({
+        id: entryId,
+        year,
+        medal,
+        event: eventName,
+        meet: `Inter-IIT Sports Meet ${year}`,
+        podiumPhoto: media.podiumPhotoPath,
+        video: media.videoPath,
+        legs: [{ leg: "Leg 1", athlete: athleteName }],
+      });
     } else {
       medalsDoc.entries.unshift({
         id: entryId,
