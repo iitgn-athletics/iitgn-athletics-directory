@@ -292,17 +292,21 @@ function createAthleteCard(member) {
   const pill = document.createElement('span');
   const isAlumni = member.status === 'alumni';
   pill.className = `status-pill ${isAlumni ? 'status-pill--alumni' : 'status-pill--current'}`;
-  const shortBatch = member.batch ? `'${String(member.batch).slice(-2)}` : '';
-  if (isAlumni) {
-    pill.textContent = `Alumni ${shortBatch}`.trim();
-  } else {
-    const prog = member.program ? `${member.program} ` : '';
-    pill.textContent = `${prog}${shortBatch}`.trim() || 'Current Team';
-  }
+  pill.textContent = formatCollegeYears(member);
 
   identity.append(nameEl, pill);
   header.append(avatarWrap, identity);
   card.appendChild(header);
+
+  const branch = String(member.program || '').includes(',')
+    ? String(member.program).split(',').slice(1).join(',').trim()
+    : '';
+  if (branch) {
+    const branchEl = document.createElement('p');
+    branchEl.className = 'card-branch';
+    branchEl.textContent = branch;
+    card.appendChild(branchEl);
+  }
 
   const cats = Array.isArray(member.categories) ? member.categories : [];
   if (cats.length > 0) {
@@ -350,6 +354,21 @@ function createAthleteCard(member) {
   }
 
   return card;
+}
+
+function formatCollegeYears(member) {
+  const prog = String(member.program || '').trim();
+  const baseProg = prog.split(',')[0].trim();
+  const end = Number(member.batch);
+  if (!Number.isFinite(end)) return baseProg || (member.status === 'alumni' ? 'Alumni' : 'Current Team');
+
+  let duration = 0;
+  if (/^btech$/i.test(baseProg)) duration = 4;
+  else if (/^(mtech|msc|ma)$/i.test(baseProg)) duration = 2;
+  else if (/^phd$/i.test(baseProg)) duration = 5;
+
+  const yearSpan = duration ? `${end - duration}-${end}` : String(end);
+  return baseProg ? `${baseProg} ${yearSpan}` : `Batch ${end}`;
 }
 
 function createInitialsAvatar(name) {

@@ -452,6 +452,12 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.card-branch {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--ink-muted);
+}
+
 .card-actions {
   margin-top: auto;
   padding-top: 8px;
