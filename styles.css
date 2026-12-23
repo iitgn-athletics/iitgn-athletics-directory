@@ -371,6 +371,16 @@ body {
   background-color: var(--surface-muted);
 }
 
+.avatar-btn {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+}
+
 .avatar-img {
   display: block;
   width: 100%;
@@ -799,6 +809,54 @@ dialog.profile-modal[open] {
   gap: 10px;
   padding-top: 8px;
   border-top: 1px solid var(--border);
+}
+
+.photo-lightbox {
+  width: min(92vw, 440px);
+  max-width: min(92vw, 440px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background-color: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-modal);
+}
+
+.photo-lightbox::backdrop {
+  background-color: var(--backdrop);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.lightbox-surface {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.lightbox-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.lightbox-caption {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.lightbox-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: var(--radius-md);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -53,6 +53,10 @@ function cacheDom() {
   dom.formStatus = document.getElementById('form-status');
   dom.photoInput = document.getElementById('field-photo');
   dom.photoPreview = document.getElementById('photo-preview');
+  dom.lightbox = document.getElementById('photo-lightbox');
+  dom.lightboxImg = document.getElementById('lightbox-img');
+  dom.lightboxCaption = document.getElementById('lightbox-caption');
+  dom.closeLightboxBtn = document.getElementById('close-lightbox');
 }
 
 function bindEvents() {
@@ -95,22 +99,27 @@ function bindEvents() {
   dom.openModalBtn.addEventListener('click', openProfileModal);
   dom.closeModalBtn.addEventListener('click', () => dom.modal.close());
   dom.cancelModalBtn.addEventListener('click', () => dom.modal.close());
+  dom.closeLightboxBtn.addEventListener('click', () => dom.lightbox.close());
 
-  if (!('closedBy' in HTMLDialogElement.prototype)) {
-    let pointerDownOutside = false;
-    dom.modal.addEventListener('pointerdown', (e) => {
-      pointerDownOutside = isOutsideDialog(e, dom.modal);
-    });
-    dom.modal.addEventListener('pointerup', (e) => {
-      if (pointerDownOutside && isOutsideDialog(e, dom.modal)) {
-        dom.modal.close();
-      }
-      pointerDownOutside = false;
-    });
-  }
+  attachLightDismissFallback(dom.modal);
+  attachLightDismissFallback(dom.lightbox);
 
   dom.photoInput.addEventListener('change', handlePhotoSelect);
   dom.form.addEventListener('submit', handleFormSubmit);
+}
+
+function attachLightDismissFallback(dialog) {
+  if ('closedBy' in HTMLDialogElement.prototype) return;
+  let pointerDownOutside = false;
+  dialog.addEventListener('pointerdown', (e) => {
+    pointerDownOutside = isOutsideDialog(e, dialog);
+  });
+  dialog.addEventListener('pointerup', (e) => {
+    if (pointerDownOutside && isOutsideDialog(e, dialog)) {
+      dialog.close();
+    }
+    pointerDownOutside = false;
+  });
 }
 
 function isOutsideDialog(event, dialog) {
@@ -267,17 +276,32 @@ function createAthleteCard(member) {
   avatarWrap.className = 'avatar-wrap';
 
   if (member.photo) {
+    const src = member.photo.startsWith('data:') ? member.photo : `assets/photos/${member.photo}`;
+    const photoBtn = document.createElement('button');
+    photoBtn.type = 'button';
+    photoBtn.className = 'avatar-btn';
+    photoBtn.setAttribute('aria-label', `Enlarge photo of ${member.name}`);
+
     const img = document.createElement('img');
     img.className = 'avatar-img';
     img.loading = 'lazy';
-    img.width = 56;
-    img.height = 56;
+    img.width = 128;
+    img.height = 128;
     img.alt = `${member.name} photo`;
-    img.src = member.photo.startsWith('data:') ? member.photo : `assets/photos/${member.photo}`;
+    img.src = src;
     img.addEventListener('error', () => {
       avatarWrap.replaceChildren(createInitialsAvatar(member.name));
     });
-    avatarWrap.appendChild(img);
+
+    photoBtn.addEventListener('click', () => {
+      dom.lightboxImg.src = img.currentSrc || src;
+      dom.lightboxImg.alt = `${member.name} photo`;
+      dom.lightboxCaption.textContent = member.name || '';
+      dom.lightbox.showModal();
+    });
+
+    photoBtn.appendChild(img);
+    avatarWrap.appendChild(photoBtn);
   } else {
     avatarWrap.appendChild(createInitialsAvatar(member.name));
   }
