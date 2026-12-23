@@ -172,7 +172,7 @@ async function loadDirectory() {
   const needsDirectory = Boolean(dom.grid);
   try {
     const [dirRes, medalsRes] = await Promise.all([
-      needsDirectory ? fetch('data.json', { cache: 'no-cache' }) : Promise.resolve(null),
+      fetch('data.json', { cache: 'no-cache' }).catch(() => null),
       fetch('medals.json', { cache: 'no-cache' }).catch(() => null),
     ]);
 
@@ -183,15 +183,18 @@ async function loadDirectory() {
       state.medalsEntries = [];
     }
 
-    if (needsDirectory) {
-      if (!dirRes || !dirRes.ok) {
-        throw new Error(`HTTP ${dirRes ? dirRes.status : 'unknown'}`);
-      }
+    if (dirRes && dirRes.ok) {
       const data = await dirRes.json();
       state.updatedAt = data.updatedAt || '';
       state.members = sortMembers(Array.isArray(data.members) ? data.members : []);
+    } else if (needsDirectory) {
+      throw new Error(`HTTP ${dirRes ? dirRes.status : 'unknown'}`);
+    }
+
+    if (needsDirectory) {
       refreshDirectoryUI();
       renderHeroSpotlight();
+      applyAthleteDeepLink();
     }
 
     renderMedalsSection();
@@ -286,12 +289,15 @@ function getFilteredMembers() {
       }
     }
     if (state.searchQuery) {
+      const medalSearch = getMemberMedalItems(member)
+        .map((m) => m.text)
+        .join(' ');
       const haystack = [
         member.name || '',
         member.events || '',
         Array.isArray(member.categories) ? member.categories.join(' ') : '',
         member.batch ? String(member.batch) : '',
-        member.medals || '',
+        medalSearch,
       ]
         .join(' ')
         .toLowerCase();
@@ -322,8 +328,12 @@ function renderCards() {
 
 function createAthleteCard(member) {
   const card = document.createElement('article');
-  const medalList = formatMedalsList(member.medals);
-  card.className = medalList.length > 0 ? 'athlete-card athlete-card--medalist' : 'athlete-card';
+  const slug = slugifyName(member.name);
+  if (slug) {
+    card.id = `card-${slug}`;
+  }
+  const medalItems = getMemberMedalItems(member);
+  card.className = medalItems.length > 0 ? 'athlete-card athlete-card--medalist' : 'athlete-card';
 
   const header = document.createElement('div');
   header.className = 'card-header';
@@ -415,19 +425,35 @@ function createAthleteCard(member) {
     card.appendChild(pbEl);
   }
 
-  if (medalList.length > 0) {
+  if (medalItems.length > 0) {
     const medalsWrap = document.createElement('div');
     medalsWrap.className = 'medal-highlights-list';
-    medalList.forEach((item) => {
-      const tierClass = /silver/i.test(item)
+    medalItems.forEach((item) => {
+      const tierClass = /silver/i.test(item.text)
         ? 'medal-highlight--silver'
-        : /bronze/i.test(item)
+        : /bronze/i.test(item.text)
           ? 'medal-highlight--bronze'
           : '';
-      const medalEl = document.createElement('div');
-      medalEl.className = `medal-highlight ${tierClass}`.trim();
+      const medalEl = document.createElement(item.entryId ? 'a' : 'div');
+      medalEl.className = `medal-highlight ${item.entryId ? 'medal-highlight--link' : ''} ${tierClass}`.trim();
+      if (item.entryId) {
+        medalEl.href = `medals.html#${encodeURIComponent(item.entryId)}`;
+        medalEl.setAttribute(
+          'aria-label',
+          `${item.text} — view ${item.hasVideo ? 'video and medal details' : 'medal details'}`
+        );
+      }
       medalEl.appendChild(createSvgIcon('medal'));
-      medalEl.appendChild(document.createTextNode(`Inter-IIT: ${item}`));
+      const labelSpan = document.createElement('span');
+      labelSpan.className = 'medal-highlight-text';
+      labelSpan.textContent = `Inter-IIT: ${item.text}`;
+      medalEl.appendChild(labelSpan);
+      if (item.entryId) {
+        const cue = document.createElement('span');
+        cue.className = 'medal-highlight-cue';
+        cue.textContent = item.hasVideo ? 'Watch' : 'View';
+        medalEl.appendChild(cue);
+      }
       medalsWrap.appendChild(medalEl);
     });
     card.appendChild(medalsWrap);
@@ -930,6 +956,159 @@ function effectiveStatus(status, batch) {
   return status === 'alumni' ? 'alumni' : 'current';
 }
 
+function slugifyName(text) {
+  return String(text || '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+function findMemberByName(name) {
+  const target = String(name || '').trim().toLowerCase();
+  if (!target) return null;
+  return state.members.find((m) => String(m.name || '').trim().toLowerCase() === target) || null;
+}
+
+function getMedalEntryId(entry, index) {
+  if (entry.id) return String(entry.id).trim();
+  const base = slugifyName(`${entry.year || ''}-${entry.event || ''}`);
+  return base ? `${base}-${index}` : `medal-${index}`;
+}
+
+function formatMedalEntryText(entry) {
+  const medal = String(entry.medal || 'Medal').trim();
+  const event = String(entry.event || 'Inter-IIT').trim();
+  const year = entry.year ? String(entry.year).trim() : '';
+  const suffix = year && !event.includes(year) ? ` (${year})` : '';
+  return `${medal}: ${event}${suffix}`;
+}
+
+function entryIncludesAthlete(entry, athleteName) {
+  const target = String(athleteName || '').trim().toLowerCase();
+  if (!target) return false;
+  const legs = Array.isArray(entry.legs) ? entry.legs : [];
+  if (legs.some((l) => String(l.athlete || '').trim().toLowerCase() === target)) {
+    return true;
+  }
+  const winners = Array.isArray(entry.winners) ? entry.winners : [];
+  return winners.some((w) => String(w || '').trim().toLowerCase() === target);
+}
+
+function medalTextMatchesEntry(text, entry) {
+  const lower = String(text || '').toLowerCase();
+  const medal = String(entry.medal || '').trim().toLowerCase();
+  const year = entry.year ? String(entry.year).trim() : '';
+  const eventStem = String(entry.event || '')
+    .replace(/\([^)]*\)/g, '')
+    .trim()
+    .toLowerCase();
+  if (medal && !lower.includes(medal)) return false;
+  if (year && !lower.includes(year)) return false;
+  return Boolean(eventStem && lower.includes(eventStem));
+}
+
+function getMemberMedalItems(member) {
+  const items = [];
+  const matchedEntryIndices = new Set();
+
+  // 1. Auto-inherit medals from medals.json entries listing this athlete
+  state.medalsEntries.forEach((entry, idx) => {
+    if (entryIncludesAthlete(entry, member.name)) {
+      matchedEntryIndices.add(idx);
+      items.push({
+        text: formatMedalEntryText(entry),
+        entryId: getMedalEntryId(entry, idx),
+        hasVideo: Boolean(entry.video),
+        _entryIdx: idx,
+      });
+    }
+  });
+
+  // 2. Merge sheet-sourced member.medals without duplicating linked entries
+  formatMedalsList(member.medals).forEach((rawText) => {
+    const existingItem = items.find((it) =>
+      medalTextMatchesEntry(rawText, state.medalsEntries[it._entryIdx])
+    );
+    if (existingItem) {
+      existingItem.text = rawText;
+      return;
+    }
+
+    let linkedIdx = -1;
+    state.medalsEntries.forEach((entry, idx) => {
+      if (linkedIdx === -1 && medalTextMatchesEntry(rawText, entry)) {
+        linkedIdx = idx;
+      }
+    });
+
+    items.push({
+      text: rawText,
+      entryId: linkedIdx >= 0 ? getMedalEntryId(state.medalsEntries[linkedIdx], linkedIdx) : '',
+      hasVideo: linkedIdx >= 0 ? Boolean(state.medalsEntries[linkedIdx].video) : false,
+    });
+  });
+
+  return items;
+}
+
+function createAthleteNameNode(name) {
+  const cleanName = String(name || '').trim();
+  const member = findMemberByName(cleanName);
+  if (!member) {
+    const span = document.createElement('span');
+    span.className = 'relay-leg-name';
+    span.textContent = cleanName;
+    return span;
+  }
+
+  const slug = slugifyName(member.name);
+  const link = document.createElement('a');
+  link.className = 'relay-leg-link';
+  link.href = `index.html?athlete=${encodeURIComponent(slug)}#card-${slug}`;
+  link.textContent = cleanName;
+  if (dom.grid) {
+    link.addEventListener('click', (e) => {
+      e.preventDefault();
+      focusAthleteBySlug(slug);
+    });
+  }
+  return link;
+}
+
+function focusAthleteBySlug(slug) {
+  if (!slug || !dom.grid) return;
+  const member = state.members.find((m) => slugifyName(m.name) === slug);
+  if (!member) return;
+
+  state.activeStatus = member.status;
+  state.activeDiscipline = 'all';
+  state.activeBatch = 'all';
+  state.searchQuery = '';
+  if (dom.searchInput) dom.searchInput.value = '';
+  if (dom.batchFilter) dom.batchFilter.value = 'all';
+  refreshDirectoryUI();
+
+  const card = document.getElementById(`card-${slug}`);
+  if (!card) return;
+  dom.grid.querySelectorAll('.athlete-card.is-targeted').forEach((el) => {
+    el.classList.remove('is-targeted');
+  });
+  card.classList.add('is-targeted');
+  card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function applyAthleteDeepLink() {
+  const params = new URLSearchParams(window.location.search);
+  let targetSlug = slugifyName(params.get('athlete') || '');
+  if (!targetSlug && window.location.hash.startsWith('#card-')) {
+    targetSlug = slugifyName(window.location.hash.slice('#card-'.length));
+  }
+  if (targetSlug) {
+    focusAthleteBySlug(targetSlug);
+  }
+}
+
 function formatMedalsList(medals) {
   if (Array.isArray(medals)) {
     return medals.map((m) => String(m).trim()).filter(Boolean);
@@ -1010,11 +1189,7 @@ function renderHeroSpotlight() {
       legLabel.className = 'relay-leg-num';
       legLabel.textContent = item.leg || `Leg ${index + 1}`;
 
-      const athleteName = document.createElement('span');
-      athleteName.className = 'relay-leg-name';
-      athleteName.textContent = item.athlete || '';
-
-      li.append(legLabel, athleteName);
+      li.append(legLabel, createAthleteNameNode(item.athlete));
       list.appendChild(li);
     });
     frag.appendChild(list);
@@ -1047,9 +1222,10 @@ function renderMedalsSection() {
   if (dom.medalsEmpty) dom.medalsEmpty.hidden = true;
   const frag = document.createDocumentFragment();
 
-  entries.forEach((entry) => {
+  entries.forEach((entry, entryIndex) => {
     const card = document.createElement('article');
     card.className = 'medal-card';
+    card.id = getMedalEntryId(entry, entryIndex);
 
     const head = document.createElement('div');
     head.className = 'medal-card-head';
@@ -1153,11 +1329,7 @@ function renderMedalsSection() {
         legLabel.className = 'relay-leg-num';
         legLabel.textContent = item.leg || `Leg ${index + 1}`;
 
-        const athleteName = document.createElement('span');
-        athleteName.className = 'relay-leg-name';
-        athleteName.textContent = item.athlete || '';
-
-        li.append(legLabel, athleteName);
+        li.append(legLabel, createAthleteNameNode(item.athlete));
         if (item.note) {
           const noteEl = document.createElement('span');
           noteEl.className = 'relay-leg-note';
@@ -1169,8 +1341,12 @@ function renderMedalsSection() {
       card.appendChild(list);
     } else if (Array.isArray(entry.winners) && entry.winners.length > 0) {
       const winnersEl = document.createElement('p');
-      winnersEl.className = 'card-pb';
-      winnersEl.textContent = `Medalists: ${entry.winners.join(', ')}`;
+      winnersEl.className = 'card-pb medal-winners-line';
+      winnersEl.appendChild(document.createTextNode('Medalists: '));
+      entry.winners.forEach((winner, wIdx) => {
+        if (wIdx > 0) winnersEl.appendChild(document.createTextNode(', '));
+        winnersEl.appendChild(createAthleteNameNode(winner));
+      });
       card.appendChild(winnersEl);
     }
 
