@@ -109,6 +109,7 @@ def parse_members(csv_text: str) -> list[dict]:
             "medals": row.get("Inter-IIT Medals", ""),
             "photo": row.get("Photo Filename", ""),
             "linkedin": row.get("LinkedIn", ""),
+            "instagram": row.get("Instagram", ""),
         }
 
         show_phone = row.get("Show Phone", "").lower() == "yes"

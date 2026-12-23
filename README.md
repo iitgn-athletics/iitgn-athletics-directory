@@ -45,14 +45,14 @@ The sync script reads approved members directly from a published CSV feed of
 your Google Sheet.
 
 1. Create a new Google Sheet (for example, `IITGN Athletics Directory`).
-2. In row 1, add these exact 13 column headers in order:
+2. In row 1, add these exact 14 column headers in order:
 
 | Column | Header | Expected values |
 | :--- | :--- | :--- |
 | A | `Full Name` | Member's full name |
 | B | `Status` | `current` or `alumni` |
 | C | `Graduation Year` | 4-digit graduation year (for example, `2027`) |
-| D | `Program` | `BTech`, `MTech`, `PhD`, optionally with branch (e.g., `BTech, Civil Engineering`) |
+| D | `Program` | `BTech`, `BTech Dual Major`, `MTech`, `MSc`, `MA`, `PhD`, optionally with branch |
 | E | `Category` | Comma-separated disciplines (for example, `Sprinter, Jumper`) |
 | F | `Events` | Events list (for example, `100m, Long Jump`) |
 | G | `Personal Best` | Optional PB (for example, `100m: 11.2s`) |
@@ -61,7 +61,8 @@ your Google Sheet.
 | J | `Show Phone` | `Yes` or `No` |
 | K | `Photo Filename` | Auto-filled on website upload (e.g., `rohan-sharma-2026.jpg`), or optional |
 | L | `LinkedIn` | Full LinkedIn profile URL (optional) |
-| M | `Approved` | `Yes` to show on the site, `No` to hide |
+| M | `Instagram` | Instagram profile URL or `@username` (optional) |
+| N | `Approved` | `Yes` to show on the site, `No` to hide |
 
 3. Go to **File** → **Share** → **Publish to web**.
 4. Choose your roster sheet tab (not **Entire Document**) and select

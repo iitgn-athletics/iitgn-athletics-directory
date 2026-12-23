@@ -20,6 +20,7 @@ const SHEET_HEADERS = [
   "Show Phone",
   "Photo Filename",
   "LinkedIn",
+  "Instagram",
   "Approved",
 ];
 
@@ -112,6 +113,7 @@ function doPost(e) {
       "Show Phone": showPhone,
       "Photo Filename": photoFilename,
       LinkedIn: String(payload.linkedin || "").trim(),
+      Instagram: String(payload.instagram || "").trim(),
       Approved: "Yes",
     };
 

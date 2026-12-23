@@ -518,7 +518,8 @@ function formatPhoneDisplay(e164) {
 function buildCardActions(member) {
   const phone = normalizePhoneE164(member.phone || '');
   const linkedin = safeHttpUrl(member.linkedin || '');
-  if (!phone && !linkedin) {
+  const instagram = normalizeInstagramUrl(member.instagram || '');
+  if (!phone && !linkedin && !instagram) {
     return null;
   }
 
@@ -542,6 +543,18 @@ function buildCardActions(member) {
     liLink.appendChild(createSvgIcon('linkedin'));
     liLink.appendChild(document.createTextNode('LinkedIn'));
     row.appendChild(liLink);
+  }
+
+  if (instagram) {
+    const igLink = document.createElement('a');
+    igLink.className = 'action-btn';
+    igLink.href = instagram;
+    igLink.target = '_blank';
+    igLink.rel = 'noopener noreferrer';
+    igLink.setAttribute('aria-label', `Instagram profile for ${member.name}`);
+    igLink.appendChild(createSvgIcon('instagram'));
+    igLink.appendChild(document.createTextNode('Instagram'));
+    row.appendChild(igLink);
   }
 
   return row;
@@ -580,6 +593,24 @@ function createSvgIcon(type) {
     circle.setAttribute('r', '5');
     svg.append(path, circle);
     return svg;
+  } else if (type === 'instagram') {
+    const rect = document.createElementNS(ns, 'rect');
+    rect.setAttribute('x', '2');
+    rect.setAttribute('y', '2');
+    rect.setAttribute('width', '20');
+    rect.setAttribute('height', '20');
+    rect.setAttribute('rx', '5');
+    rect.setAttribute('ry', '5');
+    const circle = document.createElementNS(ns, 'circle');
+    circle.setAttribute('cx', '12');
+    circle.setAttribute('cy', '12');
+    circle.setAttribute('r', '4');
+    const dot = document.createElementNS(ns, 'circle');
+    dot.setAttribute('cx', '17.5');
+    dot.setAttribute('cy', '6.5');
+    dot.setAttribute('r', '0.5');
+    svg.append(rect, circle, dot);
+    return svg;
   } else {
     path.setAttribute(
       'd',
@@ -609,6 +640,18 @@ function safeHttpUrl(raw) {
     return '';
   }
   return '';
+}
+
+function normalizeInstagramUrl(raw) {
+  if (!raw) return '';
+  const trimmed = String(raw).trim();
+  if (!trimmed) return '';
+  if (/^@?[a-zA-Z0-9._]{1,30}$/.test(trimmed)) {
+    const handle = trimmed.replace(/^@/, '');
+    return `https://www.instagram.com/${encodeURIComponent(handle)}/`;
+  }
+  if (!trimmed.includes('.')) return '';
+  return safeHttpUrl(trimmed);
 }
 
 function normalizePhoneE164(raw) {
@@ -936,6 +979,12 @@ async function handleFormSubmit(event) {
     setFormStatus('Please enter a valid LinkedIn URL (e.g. https://www.linkedin.com/in/username).', 'error');
     return;
   }
+  const rawInstagram = String(formData.get('instagram') || '').trim();
+  const instagram = rawInstagram ? normalizeInstagramUrl(rawInstagram) : '';
+  if (rawInstagram && !instagram) {
+    setFormStatus('Please enter a valid Instagram URL or @username.', 'error');
+    return;
+  }
   const medalsResult = collectMedalsInput();
   if (medalsResult.error) {
     setFormStatus(medalsResult.error, 'error');
@@ -1001,6 +1050,7 @@ async function handleFormSubmit(event) {
     phone: normalizedPhone,
     showPhone,
     linkedin,
+    instagram,
     photoBase64: state.photoBase64,
     website: '',
   };
@@ -1017,6 +1067,7 @@ async function handleFormSubmit(event) {
       medals,
       photo: state.photoDataUrl || '',
       linkedin: safeHttpUrl(linkedin),
+      instagram,
     };
     if (showPhone && normalizedPhone) {
       localMember.phone = normalizedPhone;
