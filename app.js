@@ -805,7 +805,12 @@ async function handleFormSubmit(event) {
   const pb = String(formData.get('pb') || '').trim();
   const rawPhone = String(formData.get('phone') || '').trim();
   const showPhone = formData.get('showPhone') !== null;
-  const linkedin = String(formData.get('linkedin') || '').trim();
+  const rawLinkedin = String(formData.get('linkedin') || '').trim();
+  const linkedin = rawLinkedin ? safeHttpUrl(rawLinkedin) : '';
+  if (rawLinkedin && (!linkedin || !rawLinkedin.includes('.'))) {
+    setFormStatus('Please enter a valid LinkedIn URL (e.g. https://www.linkedin.com/in/username).', 'error');
+    return;
+  }
   const medalsResult = collectMedalsInput();
   if (medalsResult.error) {
     setFormStatus(medalsResult.error, 'error');
@@ -996,6 +1001,7 @@ function entryIncludesAthlete(entry, athleteName) {
 }
 
 function medalTextMatchesEntry(text, entry) {
+  if (!entry) return false;
   const lower = String(text || '').toLowerCase();
   const medal = String(entry.medal || '').trim().toLowerCase();
   const year = entry.year ? String(entry.year).trim() : '';
@@ -1027,8 +1033,8 @@ function getMemberMedalItems(member) {
 
   // 2. Merge sheet-sourced member.medals without duplicating linked entries
   formatMedalsList(member.medals).forEach((rawText) => {
-    const existingItem = items.find((it) =>
-      medalTextMatchesEntry(rawText, state.medalsEntries[it._entryIdx])
+    const existingItem = items.find(
+      (it) => it._entryIdx !== undefined && medalTextMatchesEntry(rawText, state.medalsEntries[it._entryIdx])
     );
     if (existingItem) {
       existingItem.text = rawText;
