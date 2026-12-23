@@ -174,7 +174,7 @@ function populateBatchDropdown() {
   dom.batchFilter.innerHTML = '';
   const defaultOpt = document.createElement('option');
   defaultOpt.value = 'all';
-  defaultOpt.textContent = 'All Batches';
+  defaultOpt.textContent = 'All Graduation Years';
   dom.batchFilter.appendChild(defaultOpt);
 
   batches.forEach((batch) => {
@@ -621,7 +621,7 @@ async function handleFormSubmit(event) {
     return;
   }
   if (!Number.isFinite(batch) || batch < 2008 || batch > 2035) {
-    setFormStatus('Please enter a valid Batch Year (2008–2035).', 'error');
+    setFormStatus('Please enter a valid Graduation Year (2008–2035).', 'error');
     return;
   }
   if (categories.length === 0) {

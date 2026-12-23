@@ -49,7 +49,7 @@ your Google Sheet.
 | :--- | :--- | :--- |
 | A | `Full Name` | Member's full name |
 | B | `Status` | `current` or `alumni` |
-| C | `Batch Year` | 4-digit year (for example, `2026`) |
+| C | `Graduation Year` | 4-digit graduation year (for example, `2027`) |
 | D | `Program` | `BTech`, `MTech`, `PhD`, optionally with branch (e.g., `BTech, Civil Engineering`) |
 | E | `Category` | Comma-separated disciplines (for example, `Sprinter, Jumper`) |
 | F | `Events` | Events list (for example, `100m, Long Jump`) |

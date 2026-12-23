@@ -10,7 +10,7 @@
 const SHEET_HEADERS = [
   "Full Name",
   "Status",
-  "Batch Year",
+  "Graduation Year",
   "Program",
   "Category",
   "Events",
@@ -18,9 +18,7 @@ const SHEET_HEADERS = [
   "Phone",
   "Show Phone",
   "Photo Filename",
-  "Current Location / Role",
   "LinkedIn",
-  "Can Help With",
   "Approved",
 ];
 
@@ -100,7 +98,7 @@ function doPost(e) {
     const rowData = {
       "Full Name": name,
       Status: status,
-      "Batch Year": batch,
+      "Graduation Year": batch,
       Program: String(payload.program || "").trim(),
       Category: categories.join(", "),
       Events: events,
@@ -108,9 +106,7 @@ function doPost(e) {
       Phone: normalizedPhone,
       "Show Phone": showPhone,
       "Photo Filename": photoFilename,
-      "Current Location / Role": String(payload.location || "").trim(),
       LinkedIn: String(payload.linkedin || "").trim(),
-      "Can Help With": helpTags.join(", "),
       Approved: "Yes",
     };
 
@@ -249,7 +245,7 @@ function findMatchingRow_(sheet, colMap, normalizedPhone, name, batch) {
   const numCols = sheet.getLastColumn();
   const values = sheet.getRange(2, 1, lastRow - 1, numCols).getValues();
   const nameIdx = (colMap["Full Name"] || 1) - 1;
-  const batchIdx = (colMap["Batch Year"] || 3) - 1;
+  const batchIdx = (colMap["Graduation Year"] || colMap["Batch Year"] || 3) - 1;
   const phoneIdx = (colMap["Phone"] || 8) - 1;
 
   const targetName = name.toLowerCase();

@@ -77,11 +77,11 @@ def parse_members(csv_text: str) -> list[dict]:
         if not name:
             continue
 
-        batch_raw = row.get("Batch Year", "")
+        batch_raw = row.get("Graduation Year") or row.get("Batch Year", "")
         try:
             batch = int(batch_raw)
         except ValueError:
-            print(f"Skipping row {row_num} ({name}): invalid Batch Year '{batch_raw}'", file=sys.stderr)
+            print(f"Skipping row {row_num} ({name}): invalid Graduation Year '{batch_raw}'", file=sys.stderr)
             continue
 
         status_raw = row.get("Status", "").lower()
