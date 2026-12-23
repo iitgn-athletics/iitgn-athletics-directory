@@ -557,9 +557,9 @@ function compressSquareJpeg(file, size, maxBytes) {
       URL.revokeObjectURL(objectUrl);
       const side = Math.min(img.naturalWidth, img.naturalHeight);
       const sx = (img.naturalWidth - side) / 2;
-      // Bias vertical crop toward upper third for portrait headshots
+      // Bias vertical crop slightly above center so portrait head + neckline are visible
       const sy = img.naturalHeight > img.naturalWidth
-        ? (img.naturalHeight - side) * 0.22
+        ? (img.naturalHeight - side) * 0.25
         : (img.naturalHeight - side) / 2;
 
       const canvas = document.createElement('canvas');
