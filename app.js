@@ -535,25 +535,25 @@ function buildCardActions(member) {
 
   if (linkedin) {
     const liLink = document.createElement('a');
-    liLink.className = 'action-btn';
+    liLink.className = 'action-btn action-btn--icon';
     liLink.href = linkedin;
     liLink.target = '_blank';
     liLink.rel = 'noopener noreferrer';
+    liLink.title = 'LinkedIn';
     liLink.setAttribute('aria-label', `LinkedIn profile for ${member.name}`);
     liLink.appendChild(createSvgIcon('linkedin'));
-    liLink.appendChild(document.createTextNode('LinkedIn'));
     row.appendChild(liLink);
   }
 
   if (instagram) {
     const igLink = document.createElement('a');
-    igLink.className = 'action-btn';
+    igLink.className = 'action-btn action-btn--icon';
     igLink.href = instagram;
     igLink.target = '_blank';
     igLink.rel = 'noopener noreferrer';
+    igLink.title = 'Instagram';
     igLink.setAttribute('aria-label', `Instagram profile for ${member.name}`);
     igLink.appendChild(createSvgIcon('instagram'));
-    igLink.appendChild(document.createTextNode('Instagram'));
     row.appendChild(igLink);
   }
 
