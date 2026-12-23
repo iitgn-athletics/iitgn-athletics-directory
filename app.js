@@ -731,15 +731,27 @@ function upsertLocalMember(member) {
   state.members = sortMembers(state.members);
 }
 
+function effectiveStatus(status, batch) {
+  const now = new Date();
+  // Graduation is in June; from July (month index >= 6) onward, that year's batch is alumni.
+  const gradCutoff = now.getMonth() >= 6 ? now.getFullYear() : now.getFullYear() - 1;
+  if (Number.isFinite(Number(batch)) && Number(batch) <= gradCutoff) {
+    return 'alumni';
+  }
+  return status === 'alumni' ? 'alumni' : 'current';
+}
+
 function sortMembers(members) {
-  return [...members].sort((a, b) => {
-    const statusOrder = (s) => (s === 'current' ? 0 : 1);
-    const diffStatus = statusOrder(a.status) - statusOrder(b.status);
-    if (diffStatus !== 0) return diffStatus;
+  return members
+    .map((m) => ({ ...m, status: effectiveStatus(m.status, m.batch) }))
+    .sort((a, b) => {
+      const statusOrder = (s) => (s === 'current' ? 0 : 1);
+      const diffStatus = statusOrder(a.status) - statusOrder(b.status);
+      if (diffStatus !== 0) return diffStatus;
 
-    const diffBatch = (Number(b.batch) || 0) - (Number(a.batch) || 0);
-    if (diffBatch !== 0) return diffBatch;
+      const diffBatch = (Number(b.batch) || 0) - (Number(a.batch) || 0);
+      if (diffBatch !== 0) return diffBatch;
 
-    return String(a.name || '').localeCompare(String(b.name || ''));
-  });
+      return String(a.name || '').localeCompare(String(b.name || ''));
+    });
 }

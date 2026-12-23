@@ -142,8 +142,11 @@ to incoming captains:
    fine-grained GitHub PAT scoped to **Contents: Read and write** for this
    repository, and update `GITHUB_TOKEN` in Apps Script **Project Settings** →
    **Script Properties**.
-3. **Move graduating seniors to alumni:** In the Google Sheet, change each
-   graduating senior's `Status` from `current` to `alumni`.
+3. **Verify automatic June graduation rollover:** Anyone whose `Batch Year`
+   (Graduation Year) is on or before the current year automatically moves to
+   **Alumni** after June (both on the website and via the scheduled July 1
+   GitHub Action). Only update a row's `Batch Year` if someone extended their
+   program.
 4. **Publish and verify:** Click **Athletics Directory** →
    **Publish to Website** in the Sheet, wait about 30 seconds, and confirm that
    the live GitHub Pages site shows the updated **Current Team** and **Alumni**

@@ -4,6 +4,9 @@ on:
   repository_dispatch:
     types: [directory_updated]
   workflow_dispatch:
+  schedule:
+    # Auto-promote June graduates to alumni every July 1 at 02:00 UTC
+    - cron: "0 2 1 7 *"
 
 concurrency:
   group: sync-directory

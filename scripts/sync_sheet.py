@@ -66,6 +66,10 @@ def parse_members(csv_text: str) -> list[dict]:
     # Normalize header names to tolerate accidental leading/trailing spaces.
     reader.fieldnames = [name.strip() for name in reader.fieldnames]
 
+    today = datetime.date.today()
+    # Graduation is in June; from July onward, that year's batch has graduated.
+    grad_cutoff = today.year if today.month >= 7 else today.year - 1
+
     members: list[dict] = []
     for row_num, raw_row in enumerate(reader, start=2):
         row = {k: (v.strip() if isinstance(v, str) else "") for k, v in raw_row.items() if k}
@@ -85,7 +89,9 @@ def parse_members(csv_text: str) -> list[dict]:
             continue
 
         status_raw = row.get("Status", "").lower()
-        if status_raw in ("current", "current team"):
+        if batch <= grad_cutoff:
+            status = "alumni"
+        elif status_raw in ("current", "current team"):
             status = "current"
         elif status_raw == "alumni":
             status = "alumni"
