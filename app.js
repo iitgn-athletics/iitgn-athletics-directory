@@ -69,6 +69,27 @@ function cacheDom() {
   dom.lightboxImg = document.getElementById('lightbox-img');
   dom.lightboxCaption = document.getElementById('lightbox-caption');
   dom.closeLightboxBtn = document.getElementById('close-lightbox');
+
+  dom.openMedalModalBtn = document.getElementById('open-medal-modal');
+  dom.medalModal = document.getElementById('medal-modal');
+  dom.closeMedalModalBtn = document.getElementById('close-medal-modal');
+  dom.cancelMedalModalBtn = document.getElementById('cancel-medal-modal');
+  dom.medalForm = document.getElementById('medal-form');
+  dom.medalEditId = document.getElementById('medal-edit-id');
+  dom.medalTier = document.getElementById('medal-field-tier');
+  dom.medalYear = document.getElementById('medal-field-year');
+  dom.medalEvent = document.getElementById('medal-field-event');
+  dom.medalMeet = document.getElementById('medal-field-meet');
+  dom.medalSummary = document.getElementById('medal-field-summary');
+  dom.relayLegRows = document.getElementById('relay-leg-rows');
+  dom.addLegRowBtn = document.getElementById('add-leg-row');
+  dom.medalPhotoInput = document.getElementById('medal-field-photo');
+  dom.medalPhotoStatus = document.getElementById('medal-photo-status');
+  dom.medalVideoFile = document.getElementById('medal-field-video-file');
+  dom.medalVideoStatus = document.getElementById('medal-video-status');
+  dom.medalVideoUrl = document.getElementById('medal-field-video-url');
+  dom.medalFormStatus = document.getElementById('medal-form-status');
+  dom.submitMedalBtn = document.getElementById('submit-medal-btn');
 }
 
 function bindEvents() {
@@ -129,10 +150,36 @@ function bindEvents() {
 
   if (dom.modal) attachLightDismissFallback(dom.modal);
   if (dom.lightbox) attachLightDismissFallback(dom.lightbox);
+  if (dom.medalModal) attachLightDismissFallback(dom.medalModal);
 
   if (dom.photoInput) dom.photoInput.addEventListener('change', handlePhotoSelect);
   if (dom.addMedalRowBtn) dom.addMedalRowBtn.addEventListener('click', () => addMedalRow());
   if (dom.form) dom.form.addEventListener('submit', handleFormSubmit);
+
+  if (dom.openMedalModalBtn && dom.medalModal && dom.medalForm) {
+    dom.openMedalModalBtn.addEventListener('click', () => openMedalModal(null));
+  }
+  if (dom.closeMedalModalBtn && dom.medalModal) {
+    dom.closeMedalModalBtn.addEventListener('click', () => dom.medalModal.close());
+  }
+  if (dom.cancelMedalModalBtn && dom.medalModal) {
+    dom.cancelMedalModalBtn.addEventListener('click', () => dom.medalModal.close());
+  }
+  if (dom.addLegRowBtn) {
+    dom.addLegRowBtn.addEventListener('click', () => addRelayLegRow());
+  }
+  if (dom.medalForm) {
+    const medalMediaState = {
+      _podiumPhotoBase64: '',
+      _podiumPhotoDataUrl: '',
+      _videoBase64: '',
+      _videoExt: 'mp4',
+    };
+    dom.medalForm._mediaState = medalMediaState;
+    attachPodiumPhotoPicker(dom.medalPhotoInput, dom.medalPhotoStatus, medalMediaState, dom.medalFormStatus);
+    attachVideoClipPicker(dom.medalVideoFile, dom.medalVideoStatus, medalMediaState, dom.medalFormStatus);
+    dom.medalForm.addEventListener('submit', handleMedalFormSubmit);
+  }
 
   window.addEventListener('hashchange', () => {
     if (window.location.hash === '#add-profile' && dom.modal && dom.form && !dom.modal.open) {
@@ -720,28 +767,7 @@ function addMedalRow() {
   photoInput.dataset.role = 'podium-photo';
   const photoStatus = document.createElement('span');
   photoStatus.className = 'medal-media-status';
-  photoInput.addEventListener('change', async () => {
-    const file = photoInput.files && photoInput.files[0];
-    row._podiumPhotoBase64 = '';
-    row._podiumPhotoDataUrl = '';
-    photoStatus.textContent = '';
-    if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      photoInput.value = '';
-      setFormStatus('Please select a valid podium image file.', 'error');
-      return;
-    }
-    try {
-      const dataUrl = await compressImageJpeg(file, 960, 180 * 1024, false);
-      row._podiumPhotoDataUrl = dataUrl;
-      row._podiumPhotoBase64 = dataUrl.replace(/^data:image\/jpeg;base64,/, '');
-      photoStatus.textContent = `Ready: ${file.name}`;
-      clearFormStatus();
-    } catch {
-      photoInput.value = '';
-      setFormStatus('Could not process that podium photo.', 'error');
-    }
-  });
+  attachPodiumPhotoPicker(photoInput, photoStatus, row, dom.formStatus);
   photoField.append(photoInput, photoStatus);
 
   const videoFileField = document.createElement('label');
@@ -753,37 +779,7 @@ function addMedalRow() {
   videoInput.dataset.role = 'medal-video-file';
   const videoStatus = document.createElement('span');
   videoStatus.className = 'medal-media-status';
-  videoInput.addEventListener('change', () => {
-    const file = videoInput.files && videoInput.files[0];
-    row._videoBase64 = '';
-    row._videoExt = '';
-    videoStatus.textContent = '';
-    if (!file) return;
-    const maxBytes = 12 * 1024 * 1024;
-    if (file.size > maxBytes) {
-      videoInput.value = '';
-      setFormStatus(
-        'Video clip is over 12 MB — upload it to Google Drive or YouTube and paste the link below.',
-        'error'
-      );
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      const result = String(reader.result || '');
-      const commaIdx = result.indexOf(',');
-      row._videoBase64 = commaIdx >= 0 ? result.slice(commaIdx + 1) : '';
-      const extMatch = /\.([a-zA-Z0-9]+)$/.exec(file.name);
-      row._videoExt = extMatch ? extMatch[1].toLowerCase() : 'mp4';
-      videoStatus.textContent = `Ready: ${file.name}`;
-      clearFormStatus();
-    };
-    reader.onerror = () => {
-      videoInput.value = '';
-      setFormStatus('Could not read that video file.', 'error');
-    };
-    reader.readAsDataURL(file);
-  });
+  attachVideoClipPicker(videoInput, videoStatus, row, dom.formStatus);
   videoFileField.append(videoInput, videoStatus);
 
   const videoUrlField = document.createElement('label');
@@ -854,18 +850,304 @@ function collectMedalsInput() {
   return { value: formatted.join('; '), entries };
 }
 
+function setStatusBox(el, message, type) {
+  if (!el) return;
+  el.textContent = message;
+  el.classList.remove('is-error', 'is-success');
+  if (type === 'error') el.classList.add('is-error');
+  if (type === 'success') el.classList.add('is-success');
+  el.hidden = false;
+}
+
+function clearStatusBox(el) {
+  if (!el) return;
+  el.textContent = '';
+  el.classList.remove('is-error', 'is-success');
+  el.hidden = true;
+}
+
 function setFormStatus(message, type) {
-  dom.formStatus.textContent = message;
-  dom.formStatus.classList.remove('is-error', 'is-success');
-  if (type === 'error') dom.formStatus.classList.add('is-error');
-  if (type === 'success') dom.formStatus.classList.add('is-success');
-  dom.formStatus.hidden = false;
+  setStatusBox(dom.formStatus, message, type);
 }
 
 function clearFormStatus() {
-  dom.formStatus.textContent = '';
-  dom.formStatus.classList.remove('is-error', 'is-success');
-  dom.formStatus.hidden = true;
+  clearStatusBox(dom.formStatus);
+}
+
+function attachPodiumPhotoPicker(inputEl, statusEl, targetObj, statusBoxEl) {
+  if (!inputEl) return;
+  inputEl.addEventListener('change', async () => {
+    const file = inputEl.files && inputEl.files[0];
+    targetObj._podiumPhotoBase64 = '';
+    targetObj._podiumPhotoDataUrl = '';
+    if (statusEl) statusEl.textContent = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      inputEl.value = '';
+      setStatusBox(statusBoxEl, 'Please select a valid podium image file.', 'error');
+      return;
+    }
+    try {
+      const dataUrl = await compressImageJpeg(file, 960, 180 * 1024, false);
+      targetObj._podiumPhotoDataUrl = dataUrl;
+      targetObj._podiumPhotoBase64 = dataUrl.replace(/^data:image\/jpeg;base64,/, '');
+      if (statusEl) statusEl.textContent = `Ready: ${file.name}`;
+      clearStatusBox(statusBoxEl);
+    } catch {
+      inputEl.value = '';
+      setStatusBox(statusBoxEl, 'Could not process that podium photo.', 'error');
+    }
+  });
+}
+
+function attachVideoClipPicker(inputEl, statusEl, targetObj, statusBoxEl) {
+  if (!inputEl) return;
+  inputEl.addEventListener('change', () => {
+    const file = inputEl.files && inputEl.files[0];
+    targetObj._videoBase64 = '';
+    targetObj._videoExt = '';
+    if (statusEl) statusEl.textContent = '';
+    if (!file) return;
+    const maxBytes = 12 * 1024 * 1024;
+    if (file.size > maxBytes) {
+      inputEl.value = '';
+      setStatusBox(
+        statusBoxEl,
+        'Video clip is over 12 MB — upload it to Google Drive or YouTube and paste the link below.',
+        'error'
+      );
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = String(reader.result || '');
+      const commaIdx = result.indexOf(',');
+      targetObj._videoBase64 = commaIdx >= 0 ? result.slice(commaIdx + 1) : '';
+      const extMatch = /\.([a-zA-Z0-9]+)$/.exec(file.name);
+      targetObj._videoExt = extMatch ? extMatch[1].toLowerCase() : 'mp4';
+      if (statusEl) statusEl.textContent = `Ready: ${file.name}`;
+      clearStatusBox(statusBoxEl);
+    };
+    reader.onerror = () => {
+      inputEl.value = '';
+      setStatusBox(statusBoxEl, 'Could not read that video file.', 'error');
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function openMedalModal(entry, entryId) {
+  if (!dom.medalModal || !dom.medalForm) return;
+  dom.medalForm.reset();
+  dom.relayLegRows.innerHTML = '';
+  const mediaState = dom.medalForm._mediaState;
+  mediaState._podiumPhotoBase64 = '';
+  mediaState._podiumPhotoDataUrl = '';
+  mediaState._videoBase64 = '';
+  mediaState._videoExt = 'mp4';
+  if (dom.medalPhotoStatus) dom.medalPhotoStatus.textContent = '';
+  if (dom.medalVideoStatus) dom.medalVideoStatus.textContent = '';
+  clearStatusBox(dom.medalFormStatus);
+
+  if (entry) {
+    dom.medalEditId.value = entryId || entry.id || '';
+    dom.medalTier.value = entry.medal || 'Gold';
+    dom.medalYear.value = entry.year ? String(entry.year) : '';
+    dom.medalEvent.value = entry.event || '';
+    dom.medalMeet.value = entry.meet || '';
+    dom.medalSummary.value = entry.summary || '';
+    const rawVideo = String(entry.video || '').trim();
+    dom.medalVideoUrl.value = /^https?:\/\//i.test(rawVideo) ? rawVideo : '';
+    if (entry.podiumPhoto && dom.medalPhotoStatus) {
+      dom.medalPhotoStatus.textContent = `Current: ${entry.podiumPhoto}`;
+    }
+    if (rawVideo && !/^https?:\/\//i.test(rawVideo) && dom.medalVideoStatus) {
+      dom.medalVideoStatus.textContent = `Current: ${rawVideo}`;
+    }
+
+    const legs = Array.isArray(entry.legs) ? entry.legs : [];
+    if (legs.length > 0) {
+      legs.forEach((l) => addRelayLegRow(l.leg, l.athlete, l.note));
+    } else if (Array.isArray(entry.winners)) {
+      entry.winners.forEach((w) => addRelayLegRow('', w, ''));
+    } else {
+      addRelayLegRow();
+    }
+  } else {
+    dom.medalEditId.value = '';
+    addRelayLegRow('Leg 1', '', '');
+  }
+
+  dom.medalModal.showModal();
+}
+
+function addRelayLegRow(legVal = '', athleteVal = '', noteVal = '') {
+  const row = document.createElement('div');
+  row.className = 'leg-input-row';
+
+  const legInput = document.createElement('input');
+  legInput.type = 'text';
+  legInput.setAttribute('aria-label', 'Leg or role');
+  legInput.placeholder = `Leg ${dom.relayLegRows.children.length + 1}`;
+  legInput.value = legVal || '';
+
+  const athleteInput = document.createElement('input');
+  athleteInput.type = 'text';
+  athleteInput.setAttribute('aria-label', 'Athlete full name');
+  athleteInput.placeholder = 'Athlete full name';
+  athleteInput.value = athleteVal || '';
+
+  const noteInput = document.createElement('input');
+  noteInput.type = 'text';
+  noteInput.setAttribute('aria-label', 'Split or note');
+  noteInput.placeholder = 'Split / note';
+  noteInput.value = noteVal || '';
+
+  const removeBtn = document.createElement('button');
+  removeBtn.type = 'button';
+  removeBtn.className = 'btn btn-secondary btn-sm';
+  removeBtn.textContent = 'Remove';
+  removeBtn.addEventListener('click', () => row.remove());
+
+  row.append(legInput, athleteInput, noteInput, removeBtn);
+  dom.relayLegRows.appendChild(row);
+}
+
+async function handleMedalFormSubmit(event) {
+  event.preventDefault();
+  clearStatusBox(dom.medalFormStatus);
+
+  const formData = new FormData(dom.medalForm);
+  if (String(formData.get('website') || '').trim()) {
+    setStatusBox(dom.medalFormStatus, 'Saved! Medal highlight will appear shortly.', 'success');
+    return;
+  }
+
+  const editId = String(dom.medalEditId.value || '').trim();
+  const medal = String(dom.medalTier.value || 'Gold').trim();
+  const yearNum = Number.parseInt(String(dom.medalYear.value || '').trim(), 10);
+  const eventName = String(dom.medalEvent.value || '').trim();
+  const meet = String(dom.medalMeet.value || '').trim() || (Number.isFinite(yearNum) ? `Inter-IIT Sports Meet ${yearNum}` : '');
+  const summary = String(dom.medalSummary.value || '').trim();
+  const videoUrlRaw = String(dom.medalVideoUrl.value || '').trim();
+
+  if (!Number.isFinite(yearNum) || yearNum < 2008 || yearNum > 2035) {
+    setStatusBox(dom.medalFormStatus, 'Please enter a valid Year (2008–2035).', 'error');
+    return;
+  }
+  if (!eventName) {
+    setStatusBox(dom.medalFormStatus, 'Event name is required.', 'error');
+    return;
+  }
+
+  let videoUrl = '';
+  if (videoUrlRaw) {
+    videoUrl = safeHttpUrl(videoUrlRaw);
+    if (!videoUrl || !videoUrlRaw.includes('.')) {
+      setStatusBox(dom.medalFormStatus, 'Please enter a valid video URL (Google Drive or YouTube).', 'error');
+      return;
+    }
+  }
+
+  const legs = [];
+  Array.from(dom.relayLegRows.querySelectorAll('.leg-input-row')).forEach((row, idx) => {
+    const inputs = row.querySelectorAll('input');
+    const leg = inputs[0].value.trim() || `Leg ${idx + 1}`;
+    const athlete = inputs[1].value.trim();
+    const note = inputs[2].value.trim();
+    if (athlete) {
+      legs.push(note ? { leg, athlete, note } : { leg, athlete });
+    }
+  });
+
+  if (legs.length === 0) {
+    setStatusBox(dom.medalFormStatus, 'Please add at least one athlete name.', 'error');
+    return;
+  }
+
+  const mediaState = dom.medalForm._mediaState;
+  const entryPayload = {
+    id: editId,
+    medal,
+    year: yearNum,
+    event: eventName,
+    meet,
+    summary,
+    legs,
+    podiumPhotoBase64: mediaState._podiumPhotoBase64,
+    videoBase64: mediaState._videoBase64,
+    videoExt: mediaState._videoExt || 'mp4',
+    videoUrl,
+  };
+
+  if (APPS_SCRIPT_URL.startsWith('REPLACE_WITH_')) {
+    const previewEntry = {
+      id: editId || slugifyName(`inter-iit-${yearNum}-${eventName}`),
+      medal,
+      year: yearNum,
+      event: eventName,
+      meet,
+      summary,
+      legs,
+      podiumPhoto: mediaState._podiumPhotoDataUrl || '',
+      video: videoUrl || '',
+    };
+    upsertLocalMedalEntry(previewEntry);
+    renderMedalsSection();
+    setStatusBox(dom.medalFormStatus, 'Demo mode: Medal preview updated locally.', 'success');
+    return;
+  }
+
+  dom.submitMedalBtn.disabled = true;
+  setStatusBox(dom.medalFormStatus, 'Saving medal highlight...', 'info');
+
+  try {
+    const res = await fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        action: 'upsertMedal',
+        entry: entryPayload,
+        website: '',
+      }),
+    });
+    const result = await res.json();
+    if (!res.ok || !result.ok) {
+      throw new Error(result.error || result.message || `Request failed (${res.status})`);
+    }
+
+    const existing = editId ? state.medalsEntries.find((e, i) => getMedalEntryId(e, i) === editId) : null;
+    upsertLocalMedalEntry({
+      id: result.entryId || editId || slugifyName(`inter-iit-${yearNum}-${eventName}`),
+      medal,
+      year: yearNum,
+      event: eventName,
+      meet,
+      summary,
+      legs,
+      podiumPhoto: mediaState._podiumPhotoDataUrl || (existing ? existing.podiumPhoto || '' : ''),
+      video: videoUrl || (existing ? existing.video || '' : ''),
+    });
+    renderMedalsSection();
+    setStatusBox(dom.medalFormStatus, 'Saved! Changes will publish live in ~30 seconds.', 'success');
+  } catch (err) {
+    setStatusBox(
+      dom.medalFormStatus,
+      `Could not save medal: ${err instanceof Error ? err.message : 'Unknown error'}`,
+      'error'
+    );
+  } finally {
+    dom.submitMedalBtn.disabled = false;
+  }
+}
+
+function upsertLocalMedalEntry(entry) {
+  const idx = state.medalsEntries.findIndex((e, i) => getMedalEntryId(e, i) === entry.id);
+  if (idx >= 0) {
+    state.medalsEntries[idx] = { ...state.medalsEntries[idx], ...entry };
+  } else {
+    state.medalsEntries.unshift(entry);
+  }
 }
 
 async function handlePhotoSelect(event) {
@@ -1425,7 +1707,8 @@ function renderMedalsSection() {
   entries.forEach((entry, entryIndex) => {
     const card = document.createElement('article');
     card.className = 'medal-card';
-    card.id = getMedalEntryId(entry, entryIndex);
+    const entryId = getMedalEntryId(entry, entryIndex);
+    card.id = entryId;
 
     const head = document.createElement('div');
     head.className = 'medal-card-head';
@@ -1442,6 +1725,9 @@ function renderMedalsSection() {
     tierPill.appendChild(document.createTextNode(medalRaw));
     head.appendChild(tierPill);
 
+    const headRight = document.createElement('div');
+    headRight.className = 'medal-card-head-right';
+
     const meetStr = String(entry.meet || '').trim();
     const yearStr = entry.year ? String(entry.year).trim() : '';
     const meetText = meetStr && yearStr && !meetStr.includes(yearStr)
@@ -1451,8 +1737,20 @@ function renderMedalsSection() {
       const meetEl = document.createElement('span');
       meetEl.className = 'medal-meet';
       meetEl.textContent = meetText;
-      head.appendChild(meetEl);
+      headRight.appendChild(meetEl);
     }
+
+    if (dom.medalModal) {
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'btn btn-secondary btn-sm medal-edit-btn';
+      editBtn.textContent = 'Edit';
+      editBtn.setAttribute('aria-label', `Edit ${entry.event || 'medal'} details`);
+      editBtn.addEventListener('click', () => openMedalModal(entry, entryId));
+      headRight.appendChild(editBtn);
+    }
+
+    head.appendChild(headRight);
     card.appendChild(head);
 
     const title = document.createElement('h3');

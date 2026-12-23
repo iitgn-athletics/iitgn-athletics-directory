@@ -44,6 +44,16 @@ function doPost(e) {
       return jsonResponse_({ ok: false, error: "Submission rejected." });
     }
 
+    // Direct add/edit from Inter-IIT Medals page (supports relay legs, summary, photo, video)
+    if (payload.action === "upsertMedal" && payload.entry) {
+      const entryId = upsertMedalShowcaseEntry_(payload.entry);
+      return jsonResponse_({
+        ok: true,
+        entryId,
+        message: "Medal highlight saved and publish triggered.",
+      });
+    }
+
     // Required fields validation
     const categories = Array.isArray(payload.categories)
       ? payload.categories.map((c) => String(c).trim()).filter(Boolean)
@@ -229,7 +239,7 @@ function putGitHubFile_(repoPath, base64Content, commitMessage, knownSha) {
   }
 }
 
-function syncMedalEntriesToGitHub_(medalEntries, athleteName) {
+function readMedalsDoc_() {
   const fileInfo = getGitHubFile_("medals.json");
   let medalsDoc = { entries: [] };
   let medalsSha = null;
@@ -241,6 +251,100 @@ function syncMedalEntriesToGitHub_(medalEntries, athleteName) {
       medalsDoc = parsed;
     }
   }
+  return { medalsDoc, medalsSha };
+}
+
+function uploadMedalMedia_(entryId, eventName, raw) {
+  let podiumPhotoPath = "";
+  let videoPath = "";
+  if (raw.podiumPhotoBase64 && String(raw.podiumPhotoBase64).trim()) {
+    const photoFile = `${entryId}-podium.jpg`;
+    const cleanPhoto = String(raw.podiumPhotoBase64).replace(/^data:image\/[a-zA-Z0-9.+-]+;base64,/, "").trim();
+    putGitHubFile_(`assets/medals/${encodeURIComponent(photoFile)}`, cleanPhoto, `chore: upload podium photo for ${eventName}`);
+    podiumPhotoPath = `assets/medals/${photoFile}`;
+  }
+  if (raw.videoBase64 && String(raw.videoBase64).trim()) {
+    const ext = /^(mp4|mov|webm)$/i.test(String(raw.videoExt || "")) ? String(raw.videoExt).toLowerCase() : "mp4";
+    const videoFile = `${entryId}.${ext}`;
+    const cleanVideo = String(raw.videoBase64).replace(/^data:[^;]+;base64,/, "").trim();
+    putGitHubFile_(`assets/medals/${encodeURIComponent(videoFile)}`, cleanVideo, `chore: upload medal video for ${eventName}`);
+    videoPath = `assets/medals/${videoFile}`;
+  } else if (raw.videoUrl && String(raw.videoUrl).trim()) {
+    videoPath = String(raw.videoUrl).trim();
+  }
+  return { podiumPhotoPath, videoPath };
+}
+
+function upsertMedalShowcaseEntry_(raw) {
+  const medal = String(raw.medal || "").trim();
+  const eventName = String(raw.event || "").trim();
+  const year = Number(raw.year);
+  if (!medal || !eventName || !year) {
+    throw new Error("Missing required medal fields (medal, event, year).");
+  }
+
+  const { medalsDoc, medalsSha } = readMedalsDoc_();
+  const requestedId = String(raw.id || "").trim();
+  const eventStem = eventName.replace(/\([^)]*\)/g, "").trim().toLowerCase();
+  const baseId = requestedId || slugify_(`inter-iit-${year}-${eventStem || eventName}`);
+
+  let existing = medalsDoc.entries.find((e) => {
+    if (requestedId && e.id === requestedId) return true;
+    if (!requestedId && e.id === baseId) return true;
+    const eStem = String(e.event || "").replace(/\([^)]*\)/g, "").trim().toLowerCase();
+    return Number(e.year) === year && String(e.medal || "").toLowerCase() === medal.toLowerCase() && eStem === eventStem;
+  });
+
+  const entryId = existing ? (existing.id || baseId) : baseId;
+  const media = uploadMedalMedia_(entryId, eventName, raw);
+  const meet = String(raw.meet || "").trim() || `Inter-IIT Sports Meet ${year}`;
+  const summary = String(raw.summary || "").trim();
+  const rawLegs = Array.isArray(raw.legs) ? raw.legs : [];
+  const legs = rawLegs
+    .map((l, idx) => {
+      const athlete = String((l && l.athlete) || "").trim();
+      if (!athlete) return null;
+      const leg = String((l && l.leg) || "").trim() || `Leg ${idx + 1}`;
+      const note = String((l && l.note) || "").trim();
+      return note ? { leg, athlete, note } : { leg, athlete };
+    })
+    .filter(Boolean);
+
+  if (existing) {
+    existing.id = entryId;
+    existing.year = year;
+    existing.medal = medal;
+    existing.event = eventName;
+    existing.meet = meet;
+    if (summary) existing.summary = summary;
+    if (media.podiumPhotoPath) existing.podiumPhoto = media.podiumPhotoPath;
+    if (media.videoPath) existing.video = media.videoPath;
+    if (legs.length > 0) {
+      existing.legs = legs;
+      delete existing.winners;
+    }
+  } else {
+    const newEntry = {
+      id: entryId,
+      year,
+      medal,
+      event: eventName,
+      meet,
+      summary,
+      legs,
+    };
+    if (media.podiumPhotoPath) newEntry.podiumPhoto = media.podiumPhotoPath;
+    if (media.videoPath) newEntry.video = media.videoPath;
+    medalsDoc.entries.unshift(newEntry);
+  }
+
+  const encodedJson = Utilities.base64Encode(JSON.stringify(medalsDoc, null, 2) + "\n", Utilities.Charset.UTF_8);
+  putGitHubFile_("medals.json", encodedJson, `chore: update medals.json (${eventName})`, medalsSha);
+  return entryId;
+}
+
+function syncMedalEntriesToGitHub_(medalEntries, athleteName) {
+  const { medalsDoc, medalsSha } = readMedalsDoc_();
 
   let changed = false;
   medalEntries.forEach((raw) => {
@@ -263,29 +367,11 @@ function syncMedalEntriesToGitHub_(medalEntries, athleteName) {
     });
 
     const entryId = existing ? (existing.id || baseId) : baseId;
-    let podiumPhotoPath = existing ? existing.podiumPhoto || "" : "";
-    let videoPath = existing ? existing.video || "" : "";
-
-    if (raw.podiumPhotoBase64 && String(raw.podiumPhotoBase64).trim()) {
-      const photoFile = `${entryId}-podium.jpg`;
-      const cleanPhoto = String(raw.podiumPhotoBase64).replace(/^data:image\/[a-zA-Z0-9.+-]+;base64,/, "").trim();
-      putGitHubFile_(`assets/medals/${encodeURIComponent(photoFile)}`, cleanPhoto, `chore: upload podium photo for ${eventName}`);
-      podiumPhotoPath = `assets/medals/${photoFile}`;
-    }
-
-    if (raw.videoBase64 && String(raw.videoBase64).trim()) {
-      const ext = /^(mp4|mov|webm)$/i.test(String(raw.videoExt || "")) ? String(raw.videoExt).toLowerCase() : "mp4";
-      const videoFile = `${entryId}.${ext}`;
-      const cleanVideo = String(raw.videoBase64).replace(/^data:[^;]+;base64,/, "").trim();
-      putGitHubFile_(`assets/medals/${encodeURIComponent(videoFile)}`, cleanVideo, `chore: upload medal video for ${eventName}`);
-      videoPath = `assets/medals/${videoFile}`;
-    } else if (raw.videoUrl && String(raw.videoUrl).trim()) {
-      videoPath = String(raw.videoUrl).trim();
-    }
+    const media = uploadMedalMedia_(entryId, eventName, raw);
 
     if (existing) {
-      if (podiumPhotoPath) existing.podiumPhoto = podiumPhotoPath;
-      if (videoPath) existing.video = videoPath;
+      if (media.podiumPhotoPath) existing.podiumPhoto = media.podiumPhotoPath;
+      if (media.videoPath) existing.video = media.videoPath;
       if (!Array.isArray(existing.legs) || existing.legs.length === 0) {
         const winners = Array.isArray(existing.winners) ? existing.winners : [];
         if (winners.indexOf(athleteName) === -1) winners.push(athleteName);
@@ -298,8 +384,8 @@ function syncMedalEntriesToGitHub_(medalEntries, athleteName) {
         medal,
         event: eventName,
         meet: `Inter-IIT Sports Meet ${year}`,
-        podiumPhoto: podiumPhotoPath,
-        video: videoPath,
+        podiumPhoto: media.podiumPhotoPath,
+        video: media.videoPath,
         winners: [athleteName],
       });
     }

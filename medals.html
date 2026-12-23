@@ -6,8 +6,8 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Inter-IIT Medal Winners — IITGN Athletics</title>
   <link rel="icon" type="image/png" href="assets/iitgn-athletics-logo.png">
-  <link rel="stylesheet" href="styles.css?v=20261224d">
-  <script src="app.js?v=20261224d" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261224e">
+  <script src="app.js?v=20261224e" defer></script>
 </head>
 <body>
   <header class="site-nav">
@@ -28,9 +28,12 @@
 
   <div class="page-shell">
     <main>
-      <section class="page-hero" aria-labelledby="medals-page-title">
-        <h1 id="medals-page-title" class="page-hero-title">Inter-IIT Medal Winners</h1>
-        <p class="page-hero-subtitle">Podium moments, race performances, and relay leg breakdowns.</p>
+      <section class="page-hero page-hero--split" aria-labelledby="medals-page-title">
+        <div class="page-hero-copy">
+          <h1 id="medals-page-title" class="page-hero-title">Inter-IIT Medal Winners</h1>
+          <p class="page-hero-subtitle">Podium moments, race performances, and relay leg breakdowns.</p>
+        </div>
+        <button type="button" id="open-medal-modal" class="btn btn-primary">+ Add Medal / Relay</button>
       </section>
 
       <section id="medals-section" class="medals-section" aria-label="Inter-IIT medal highlights">
@@ -54,6 +57,109 @@
         <button type="button" id="close-lightbox" class="icon-close-btn" aria-label="Close photo">&times;</button>
       </div>
       <img id="lightbox-img" class="lightbox-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="">
+    </div>
+  </dialog>
+
+  <dialog id="medal-modal" class="profile-modal" closedby="any" aria-labelledby="medal-modal-title">
+    <div class="modal-surface">
+      <div class="modal-header">
+        <h2 id="medal-modal-title" class="modal-title">Add / Edit Inter-IIT Medal</h2>
+        <button type="button" id="close-medal-modal" class="icon-close-btn" aria-label="Close dialog">&times;</button>
+      </div>
+      <p class="modal-note">
+        Add a relay or individual medal, podium photo, race video, and who ran each leg. Leave photo or video blank while editing to keep the existing media.
+      </p>
+
+      <form id="medal-form" class="profile-form" novalidate>
+        <input type="hidden" id="medal-edit-id" name="id" value="">
+        <input
+          type="text"
+          name="website"
+          id="medal-hp-website"
+          tabindex="-1"
+          aria-hidden="true"
+          autocomplete="off"
+          class="visually-hidden"
+        >
+
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="medal-field-tier">Medal <span class="req" aria-hidden="true">*</span></label>
+            <select id="medal-field-tier" name="medal" required>
+              <option value="Gold">Gold</option>
+              <option value="Silver">Silver</option>
+              <option value="Bronze">Bronze</option>
+            </select>
+          </div>
+
+          <div class="form-field">
+            <label for="medal-field-year">Year <span class="req" aria-hidden="true">*</span></label>
+            <input
+              type="text"
+              inputmode="numeric"
+              maxlength="4"
+              id="medal-field-year"
+              name="year"
+              required
+              placeholder="e.g. 2026"
+            >
+          </div>
+
+          <div class="form-field form-field--full">
+            <label for="medal-field-event">Event &amp; Timing / Distance <span class="req" aria-hidden="true">*</span></label>
+            <input type="text" id="medal-field-event" name="event" required placeholder="e.g. 4x100m Relay (43.55s)">
+          </div>
+
+          <div class="form-field form-field--full">
+            <label for="medal-field-meet">Meet Name <span class="field-hint">(optional)</span></label>
+            <input type="text" id="medal-field-meet" name="meet" placeholder="e.g. Inter-IIT Sports Meet 2026">
+          </div>
+
+          <div class="form-field form-field--full">
+            <label for="medal-field-summary">Description / Race Notes <span class="field-hint">(optional)</span></label>
+            <textarea id="medal-field-summary" name="summary" rows="2" placeholder="e.g. Lane 4 (white jersey), timing 43.55s."></textarea>
+          </div>
+
+          <fieldset class="form-field form-field--full medals-fieldset">
+            <legend>Athletes / Relay Legs <span class="field-hint">(each name links to their profile card)</span></legend>
+            <div id="relay-leg-rows" class="medal-rows"></div>
+            <button type="button" id="add-leg-row" class="btn btn-secondary btn-sm">+ Add Athlete / Leg</button>
+          </fieldset>
+
+          <div class="form-field form-field--full">
+            <label for="medal-field-photo">Podium Photo <span class="field-hint">(optional)</span></label>
+            <input type="file" id="medal-field-photo" accept="image/*">
+            <span id="medal-photo-status" class="medal-media-status"></span>
+          </div>
+
+          <div class="form-field form-field--full">
+            <label for="medal-field-video-file">Race Video Clip <span class="field-hint">(optional, max 12 MB)</span></label>
+            <input type="file" id="medal-field-video-file" accept="video/*">
+            <span id="medal-video-status" class="medal-media-status"></span>
+          </div>
+
+          <div class="form-field form-field--full">
+            <label for="medal-field-video-url">Or Video Link <span class="field-hint">(Google Drive / YouTube for larger videos)</span></label>
+            <input
+              type="text"
+              inputmode="url"
+              id="medal-field-video-url"
+              name="videoUrl"
+              autocapitalize="none"
+              autocorrect="off"
+              spellcheck="false"
+              placeholder="https://drive.google.com/... or https://youtu.be/..."
+            >
+          </div>
+        </div>
+
+        <div id="medal-form-status" class="form-status" role="status" aria-live="polite" hidden></div>
+
+        <div class="modal-actions">
+          <button type="button" id="cancel-medal-modal" class="btn btn-secondary">Cancel</button>
+          <button type="submit" id="submit-medal-btn" class="btn btn-primary">Save Medal</button>
+        </div>
+      </form>
     </div>
   </dialog>
 </body>
