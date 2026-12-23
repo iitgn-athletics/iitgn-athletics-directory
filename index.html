@@ -125,6 +125,9 @@
         <h2 id="modal-title" class="modal-title">Add / Update Profile</h2>
         <button type="button" id="close-submit-modal" class="icon-close-btn" aria-label="Close dialog">&times;</button>
       </div>
+      <p class="modal-note">
+        Updating your profile? Use the same phone number (or exact name + graduation year). Only fill the fields you want to change — leave the rest blank to keep what's already saved (including your photo).
+      </p>
 
       <form id="profile-form" class="profile-form" novalidate>
         <input
@@ -177,7 +180,7 @@
           </div>
 
           <fieldset class="form-field form-field--full category-fieldset" id="field-categories">
-            <legend>Disciplines <span class="req" aria-hidden="true">*</span> <span class="field-hint">(pick at least 1)</span></legend>
+            <legend>Disciplines <span class="field-hint">(pick at least 1 for new profiles)</span></legend>
             <div class="category-chips">
               <label class="cat-chip">
                 <input type="checkbox" name="categories" value="Sprinter">
@@ -207,8 +210,8 @@
           </fieldset>
 
           <div class="form-field form-field--full">
-            <label for="field-events">Events <span class="req" aria-hidden="true">*</span></label>
-            <input type="text" id="field-events" name="events" required placeholder="e.g. 100m, 200m, 4x100m">
+            <label for="field-events">Events <span class="field-hint">(required for new profiles)</span></label>
+            <input type="text" id="field-events" name="events" placeholder="e.g. 100m, 200m, 4x100m">
           </div>
 
           <div class="form-field form-field--full">
@@ -231,8 +234,8 @@
           </div>
 
           <div class="form-field form-field--full">
-            <label for="field-medals">Inter-IIT Medals <span class="field-hint">(optional)</span></label>
-            <input type="text" id="field-medals" name="medals" placeholder="e.g. Gold: 4x400m Relay (2026)">
+            <label for="field-medals">Inter-IIT Medals <span class="field-hint">(optional, separate multiple with ;)</span></label>
+            <input type="text" id="field-medals" name="medals" placeholder="e.g. Gold: 4x100m Relay (2026); Bronze: 4x100m Relay (2024)">
           </div>
 
           <div class="form-field form-field--full photo-field">

@@ -284,8 +284,8 @@ function renderCards() {
 
 function createAthleteCard(member) {
   const card = document.createElement('article');
-  const medalText = formatMedalsText(member.medals);
-  card.className = medalText ? 'athlete-card athlete-card--medalist' : 'athlete-card';
+  const medalList = formatMedalsList(member.medals);
+  card.className = medalList.length > 0 ? 'athlete-card athlete-card--medalist' : 'athlete-card';
 
   const header = document.createElement('div');
   header.className = 'card-header';
@@ -377,25 +377,22 @@ function createAthleteCard(member) {
     card.appendChild(pbEl);
   }
 
-  if (medalText) {
-    const medalEl = document.createElement('div');
-    medalEl.className = 'medal-highlight';
-    medalEl.appendChild(createSvgIcon('medal'));
-    medalEl.appendChild(document.createTextNode(`Inter-IIT: ${medalText}`));
-    card.appendChild(medalEl);
-  }
-
-  const helpTags = Array.isArray(member.helpTags) ? member.helpTags.slice(0, 3) : [];
-  if (helpTags.length > 0) {
-    const tagsRow = document.createElement('div');
-    tagsRow.className = 'help-tags';
-    helpTags.forEach((tag) => {
-      const tagEl = document.createElement('span');
-      tagEl.className = 'help-tag';
-      tagEl.textContent = tag;
-      tagsRow.appendChild(tagEl);
+  if (medalList.length > 0) {
+    const medalsWrap = document.createElement('div');
+    medalsWrap.className = 'medal-highlights-list';
+    medalList.forEach((item) => {
+      const tierClass = /silver/i.test(item)
+        ? 'medal-highlight--silver'
+        : /bronze/i.test(item)
+          ? 'medal-highlight--bronze'
+          : '';
+      const medalEl = document.createElement('div');
+      medalEl.className = `medal-highlight ${tierClass}`.trim();
+      medalEl.appendChild(createSvgIcon('medal'));
+      medalEl.appendChild(document.createTextNode(`Inter-IIT: ${item}`));
+      medalsWrap.appendChild(medalEl);
     });
-    card.appendChild(tagsRow);
+    card.appendChild(medalsWrap);
   }
 
   const actions = buildCardActions(member);
@@ -683,18 +680,19 @@ async function handleFormSubmit(event) {
     setFormStatus('Please enter a valid Graduation Year (2008–2035).', 'error');
     return;
   }
-  if (categories.length === 0) {
-    setFormStatus('Please select at least one discipline.', 'error');
-    return;
-  }
-  if (!events) {
-    setFormStatus('Events are required.', 'error');
-    return;
-  }
-
   const normalizedPhone = normalizePhoneE164(rawPhone);
   if (rawPhone && !normalizedPhone) {
     setFormStatus('Please enter a valid 10-digit Indian phone number.', 'error');
+    return;
+  }
+
+  const existingMatch = findMatchingMemberIndex(name, batch, normalizedPhone) >= 0;
+  if (!existingMatch && categories.length === 0) {
+    setFormStatus('Please select at least one discipline.', 'error');
+    return;
+  }
+  if (!existingMatch && !events) {
+    setFormStatus('Events are required.', 'error');
     return;
   }
 
@@ -769,19 +767,32 @@ async function handleFormSubmit(event) {
   }
 }
 
-function upsertLocalMember(member) {
-  const idx = state.members.findIndex((existing) => {
-    if (member.phone && existing.phone && existing.phone === member.phone) {
+function findMatchingMemberIndex(name, batch, phone) {
+  return state.members.findIndex((existing) => {
+    if (phone && existing.phone && existing.phone === phone) {
       return true;
     }
     return (
-      existing.name.trim().toLowerCase() === member.name.trim().toLowerCase() &&
-      Number(existing.batch) === Number(member.batch)
+      existing.name.trim().toLowerCase() === name.trim().toLowerCase() &&
+      Number(existing.batch) === Number(batch)
     );
   });
+}
+
+function upsertLocalMember(member) {
+  const idx = findMatchingMemberIndex(member.name, member.batch, member.phone);
 
   if (idx >= 0) {
-    state.members[idx] = { ...state.members[idx], ...member };
+    const prev = state.members[idx];
+    const merged = { ...prev };
+    Object.keys(member).forEach((key) => {
+      const val = member[key];
+      const isEmpty = Array.isArray(val) ? val.length === 0 : !val;
+      if (!isEmpty) {
+        merged[key] = val;
+      }
+    });
+    state.members[idx] = merged;
   } else {
     state.members.push(member);
   }
@@ -798,11 +809,14 @@ function effectiveStatus(status, batch) {
   return status === 'alumni' ? 'alumni' : 'current';
 }
 
-function formatMedalsText(medals) {
+function formatMedalsList(medals) {
   if (Array.isArray(medals)) {
-    return medals.map((m) => String(m).trim()).filter(Boolean).join(', ');
+    return medals.map((m) => String(m).trim()).filter(Boolean);
   }
-  return String(medals || '').trim();
+  return String(medals || '')
+    .split(/[;|]+/)
+    .map((m) => m.trim())
+    .filter(Boolean);
 }
 
 function renderMedalsSection() {

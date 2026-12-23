@@ -510,6 +510,12 @@ body {
   color: var(--ink-muted);
 }
 
+.medal-highlights-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 .medal-highlight {
   display: inline-flex;
   align-items: center;
@@ -522,6 +528,18 @@ body {
   font-size: 0.8125rem;
   font-weight: 600;
   line-height: 1.35;
+}
+
+.medal-highlight--silver {
+  border-color: var(--border-strong);
+  background-color: var(--silver-bg);
+  color: var(--silver-ink);
+}
+
+.medal-highlight--bronze {
+  border-color: var(--border-strong);
+  background-color: var(--bronze-bg);
+  color: var(--bronze-ink);
 }
 
 .medal-highlight svg {
@@ -706,6 +724,16 @@ dialog.profile-modal[open] {
   margin: 0;
   font-size: 1.1875rem;
   font-weight: 700;
+}
+
+.modal-note {
+  margin: 0;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  background-color: var(--surface-muted);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--ink-muted);
 }
 
 .icon-close-btn {

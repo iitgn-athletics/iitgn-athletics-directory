@@ -56,10 +56,10 @@ function doPost(e) {
     const batch = String(payload.batch || "").trim();
     const events = String(payload.events || "").trim();
 
-    if (!name || !status || !batch || categories.length === 0 || !events) {
+    if (!name || !status || !batch) {
       return jsonResponse_({
         ok: false,
-        error: "Missing required fields (name, status, batch, categories, events).",
+        error: "Missing required fields (name, status, graduation year).",
       });
     }
 
@@ -70,20 +70,19 @@ function doPost(e) {
         ? "Yes"
         : "No";
 
-    const helpTags = Array.isArray(payload.helpTags)
-      ? payload.helpTags.map((t) => String(t).trim()).filter(Boolean).slice(0, 3)
-      : String(payload.helpTags || "")
-          .split(",")
-          .map((t) => t.trim())
-          .filter(Boolean)
-          .slice(0, 3);
-
     const sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
     const colMap = ensureHeaders_(sheet);
 
     const existingRowIndex = findMatchingRow_(sheet, colMap, normalizedPhone, name, batch);
 
-    let photoFilename = existingRowIndex
+    if (!existingRowIndex && (categories.length === 0 || !events)) {
+      return jsonResponse_({
+        ok: false,
+        error: "Missing required fields for new profile (categories, events).",
+      });
+    }
+
+    let photoFilename = existingRowIndex && colMap["Photo Filename"]
       ? String(sheet.getRange(existingRowIndex, colMap["Photo Filename"]).getValue() || "").trim()
       : "";
 
@@ -121,9 +120,13 @@ function doPost(e) {
     }
 
     Object.keys(rowData).forEach((header) => {
-      if (colMap[header]) {
-        rowValues[colMap[header] - 1] = rowData[header];
+      if (!colMap[header]) return;
+      const nextVal = rowData[header];
+      // Preserve existing cell values when updating and the incoming optional field is blank
+      if (existingRowIndex && nextVal === "" && header !== "Show Phone") {
+        return;
       }
+      rowValues[colMap[header] - 1] = nextVal;
     });
 
     sheet.getRange(targetRow, 1, 1, width).setValues([rowValues]);
