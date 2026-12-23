@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>IITGN Athletics Directory</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="site-header">
+      <div class="header-copy">
+        <h1 class="site-title">IITGN Athletics Directory</h1>
+        <p id="directory-meta" class="directory-meta">Loading directory...</p>
+      </div>
+      <button type="button" id="open-submit-modal" class="btn btn-primary">+ Add / Update Profile</button>
+    </header>
+
+    <main class="directory-main">
+      <nav class="tabs-nav" aria-label="Team status">
+        <div class="tabs-list" role="tablist">
+          <button
+            type="button"
+            id="tab-current"
+            class="tab-btn is-active"
+            role="tab"
+            aria-selected="true"
+            data-status="current"
+          >
+            Current Team <span id="count-current" class="tab-count">0</span>
+          </button>
+          <button
+            type="button"
+            id="tab-alumni"
+            class="tab-btn"
+            role="tab"
+            aria-selected="false"
+            data-status="alumni"
+          >
+            Alumni <span id="count-alumni" class="tab-count">0</span>
+          </button>
+          <button
+            type="button"
+            id="tab-all"
+            class="tab-btn"
+            role="tab"
+            aria-selected="false"
+            data-status="all"
+          >
+            All <span id="count-all" class="tab-count">0</span>
+          </button>
+        </div>
+      </nav>
+
+      <search class="filter-bar" aria-label="Filter athletes">
+        <div class="filter-top-row">
+          <label class="visually-hidden" for="search-input">Search athletes</label>
+          <input
+            type="search"
+            id="search-input"
+            class="search-input"
+            placeholder="Search name, event, batch, city..."
+            autocomplete="off"
+          >
+          <label class="visually-hidden" for="batch-filter">Filter by batch year</label>
+          <select id="batch-filter" class="batch-select" aria-label="Filter by batch year">
+            <option value="all">All Batches</option>
+          </select>
+        </div>
+
+        <div id="discipline-chips" class="discipline-chips" role="group" aria-label="Filter by discipline">
+          <button type="button" class="chip-btn is-active" data-discipline="all" aria-pressed="true">All</button>
+          <button type="button" class="chip-btn" data-discipline="Sprinter" aria-pressed="false">Sprinter</button>
+          <button type="button" class="chip-btn" data-discipline="Thrower" aria-pressed="false">Thrower</button>
+          <button type="button" class="chip-btn" data-discipline="Jumper" aria-pressed="false">Jumper</button>
+          <button type="button" class="chip-btn" data-discipline="Long Distance" aria-pressed="false">Long Distance</button>
+          <button type="button" class="chip-btn" data-discipline="Middle Distance" aria-pressed="false">Middle Distance</button>
+          <button type="button" class="chip-btn" data-discipline="Multi" aria-pressed="false">Multi</button>
+        </div>
+      </search>
+
+      <div id="loading-state" class="loading-state" aria-label="Loading profiles">
+        <div class="skeleton-card" aria-hidden="true"></div>
+        <div class="skeleton-card" aria-hidden="true"></div>
+        <div class="skeleton-card" aria-hidden="true"></div>
+        <div class="skeleton-card" aria-hidden="true"></div>
+        <div class="skeleton-card" aria-hidden="true"></div>
+        <div class="skeleton-card" aria-hidden="true"></div>
+      </div>
+
+      <section id="directory-grid" class="directory-grid" aria-live="polite" aria-label="Athletes list"></section>
+
+      <div id="empty-state" class="empty-state" hidden>
+        <p class="empty-title">No athletes match these filters.</p>
+        <p class="empty-copy">Try clearing your search or switching tabs.</p>
+        <button type="button" id="clear-filters" class="btn btn-secondary">Clear filters</button>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <p>IIT Gandhinagar Athletics Team &amp; Alumni</p>
+    </footer>
+  </div>
+
+  <dialog id="profile-modal" class="profile-modal" closedby="any" aria-labelledby="modal-title">
+    <div class="modal-surface">
+      <div class="modal-header">
+        <h2 id="modal-title" class="modal-title">Add / Update Profile</h2>
+        <button type="button" id="close-submit-modal" class="icon-close-btn" aria-label="Close dialog">&times;</button>
+      </div>
+
+      <form id="profile-form" class="profile-form" novalidate>
+        <input
+          type="text"
+          name="website"
+          id="hp-website"
+          tabindex="-1"
+          aria-hidden="true"
+          autocomplete="off"
+          class="visually-hidden"
+        >
+
+        <div class="form-grid">
+          <div class="form-field form-field--full">
+            <label for="field-name">Full Name <span class="req" aria-hidden="true">*</span></label>
+            <input type="text" id="field-name" name="name" required autocomplete="name" placeholder="e.g. Aarav Sharma">
+          </div>
+
+          <div class="form-field">
+            <label for="field-status">Status <span class="req" aria-hidden="true">*</span></label>
+            <select id="field-status" name="status" required>
+              <option value="current">Current Team</option>
+              <option value="alumni">Alumni</option>
+            </select>
+          </div>
+
+          <div class="form-field">
+            <label for="field-batch">Batch Year <span class="req" aria-hidden="true">*</span></label>
+            <input
+              type="number"
+              id="field-batch"
+              name="batch"
+              required
+              min="2008"
+              max="2035"
+              inputmode="numeric"
+              placeholder="e.g. 2026"
+            >
+          </div>
+
+          <div class="form-field form-field--full">
+            <label for="field-program">Program</label>
+            <select id="field-program" name="program">
+              <option value="">Select program (optional)</option>
+              <option value="BTech">BTech</option>
+              <option value="MTech">MTech</option>
+              <option value="PhD">PhD</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+
+          <fieldset class="form-field form-field--full category-fieldset" id="field-categories">
+            <legend>Disciplines <span class="req" aria-hidden="true">*</span> <span class="field-hint">(pick at least 1)</span></legend>
+            <div class="category-chips">
+              <label class="cat-chip">
+                <input type="checkbox" name="categories" value="Sprinter">
+                <span>Sprinter</span>
+              </label>
+              <label class="cat-chip">
+                <input type="checkbox" name="categories" value="Thrower">
+                <span>Thrower</span>
+              </label>
+              <label class="cat-chip">
+                <input type="checkbox" name="categories" value="Jumper">
+                <span>Jumper</span>
+              </label>
+              <label class="cat-chip">
+                <input type="checkbox" name="categories" value="Long Distance">
+                <span>Long Distance</span>
+              </label>
+              <label class="cat-chip">
+                <input type="checkbox" name="categories" value="Middle Distance">
+                <span>Middle Distance</span>
+              </label>
+              <label class="cat-chip">
+                <input type="checkbox" name="categories" value="Multi">
+                <span>Multi</span>
+              </label>
+            </div>
+          </fieldset>
+
+          <div class="form-field form-field--full">
+            <label for="field-events">Events <span class="req" aria-hidden="true">*</span></label>
+            <input type="text" id="field-events" name="events" required placeholder="e.g. 100m, 200m, 4x100m">
+          </div>
+
+          <div class="form-field form-field--full">
+            <label for="field-pb">Personal Best</label>
+            <input type="text" id="field-pb" name="pb" placeholder="e.g. 100m: 10.94s (Inter-IIT 2024)">
+          </div>
+
+          <div class="form-field form-field--full">
+            <label for="field-phone">Phone / WhatsApp</label>
+            <input type="tel" id="field-phone" name="phone" autocomplete="tel" placeholder="e.g. +91 98765 43210">
+            <label class="checkbox-inline" for="field-show-phone">
+              <input type="checkbox" id="field-show-phone" name="showPhone" checked>
+              <span>Show my phone number in the directory</span>
+            </label>
+          </div>
+
+          <div class="form-field form-field--full">
+            <label for="field-location">Current Location / Role</label>
+            <input type="text" id="field-location" name="location" placeholder="e.g. Bengaluru · SWE at Acme">
+          </div>
+
+          <div class="form-field form-field--full">
+            <label for="field-linkedin">LinkedIn URL</label>
+            <input type="url" id="field-linkedin" name="linkedin" placeholder="https://linkedin.com/in/username">
+          </div>
+
+          <div class="form-field form-field--full">
+            <label for="field-help-tags">Can Help With <span class="field-hint">(up to 3, comma-separated)</span></label>
+            <input type="text" id="field-help-tags" name="helpTags" placeholder="e.g. Placements, Sprinting, Grad School">
+          </div>
+
+          <div class="form-field form-field--full photo-field">
+            <label for="field-photo">Profile Photo <span class="field-hint">(optional, auto-cropped square)</span></label>
+            <div class="photo-input-row">
+              <img id="photo-preview" class="photo-preview" alt="Selected profile photo preview" hidden>
+              <input type="file" id="field-photo" name="photo" accept="image/*">
+            </div>
+          </div>
+        </div>
+
+        <div id="form-status" class="form-status" role="status" aria-live="polite" hidden></div>
+
+        <div class="modal-actions">
+          <button type="button" id="cancel-submit-modal" class="btn btn-secondary">Cancel</button>
+          <button type="submit" id="submit-profile-btn" class="btn btn-primary">Save Profile</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+</body>
+</html>

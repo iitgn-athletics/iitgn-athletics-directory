@@ -1,0 +1,741 @@
+const APPS_SCRIPT_URL = 'REPLACE_WITH_YOUR_APPS_SCRIPT_WEB_APP_URL';
+
+const AVATAR_COLORS = [
+  '#c23b22',
+  '#1d4ed8',
+  '#15803d',
+  '#7c2d12',
+  '#6d28d9',
+  '#0f766e',
+  '#b45309',
+  '#334155',
+];
+
+const state = {
+  members: [],
+  updatedAt: '',
+  activeStatus: 'current',
+  activeDiscipline: 'all',
+  activeBatch: 'all',
+  searchQuery: '',
+  photoBase64: '',
+  photoDataUrl: '',
+};
+
+const dom = {};
+
+document.addEventListener('DOMContentLoaded', () => {
+  cacheDom();
+  bindEvents();
+  loadDirectory();
+});
+
+function cacheDom() {
+  dom.meta = document.getElementById('directory-meta');
+  dom.openModalBtn = document.getElementById('open-submit-modal');
+  dom.tabs = Array.from(document.querySelectorAll('.tab-btn'));
+  dom.countCurrent = document.getElementById('count-current');
+  dom.countAlumni = document.getElementById('count-alumni');
+  dom.countAll = document.getElementById('count-all');
+  dom.searchInput = document.getElementById('search-input');
+  dom.batchFilter = document.getElementById('batch-filter');
+  dom.disciplineChips = Array.from(document.querySelectorAll('#discipline-chips .chip-btn'));
+  dom.loadingState = document.getElementById('loading-state');
+  dom.grid = document.getElementById('directory-grid');
+  dom.emptyState = document.getElementById('empty-state');
+  dom.clearFiltersBtn = document.getElementById('clear-filters');
+
+  dom.modal = document.getElementById('profile-modal');
+  dom.closeModalBtn = document.getElementById('close-submit-modal');
+  dom.cancelModalBtn = document.getElementById('cancel-submit-modal');
+  dom.form = document.getElementById('profile-form');
+  dom.submitBtn = document.getElementById('submit-profile-btn');
+  dom.formStatus = document.getElementById('form-status');
+  dom.photoInput = document.getElementById('field-photo');
+  dom.photoPreview = document.getElementById('photo-preview');
+}
+
+function bindEvents() {
+  dom.tabs.forEach((tab) => {
+    tab.addEventListener('click', () => {
+      state.activeStatus = tab.dataset.status || 'current';
+      updateTabUI();
+      renderCards();
+    });
+  });
+
+  dom.searchInput.addEventListener('input', (e) => {
+    state.searchQuery = e.target.value.trim().toLowerCase();
+    renderCards();
+  });
+
+  dom.batchFilter.addEventListener('change', (e) => {
+    state.activeBatch = e.target.value;
+    renderCards();
+  });
+
+  dom.disciplineChips.forEach((chip) => {
+    chip.addEventListener('click', () => {
+      state.activeDiscipline = chip.dataset.discipline || 'all';
+      updateDisciplineUI();
+      renderCards();
+    });
+  });
+
+  dom.clearFiltersBtn.addEventListener('click', () => {
+    state.searchQuery = '';
+    state.activeDiscipline = 'all';
+    state.activeBatch = 'all';
+    dom.searchInput.value = '';
+    dom.batchFilter.value = 'all';
+    updateDisciplineUI();
+    renderCards();
+  });
+
+  dom.openModalBtn.addEventListener('click', openProfileModal);
+  dom.closeModalBtn.addEventListener('click', () => dom.modal.close());
+  dom.cancelModalBtn.addEventListener('click', () => dom.modal.close());
+
+  if (!('closedBy' in HTMLDialogElement.prototype)) {
+    let pointerDownOutside = false;
+    dom.modal.addEventListener('pointerdown', (e) => {
+      pointerDownOutside = isOutsideDialog(e, dom.modal);
+    });
+    dom.modal.addEventListener('pointerup', (e) => {
+      if (pointerDownOutside && isOutsideDialog(e, dom.modal)) {
+        dom.modal.close();
+      }
+      pointerDownOutside = false;
+    });
+  }
+
+  dom.photoInput.addEventListener('change', handlePhotoSelect);
+  dom.form.addEventListener('submit', handleFormSubmit);
+}
+
+function isOutsideDialog(event, dialog) {
+  if (event.target === dialog) {
+    const rect = dialog.getBoundingClientRect();
+    return (
+      event.clientX < rect.left ||
+      event.clientX > rect.right ||
+      event.clientY < rect.top ||
+      event.clientY > rect.bottom
+    );
+  }
+  return false;
+}
+
+async function loadDirectory() {
+  try {
+    const res = await fetch('data.json', { cache: 'no-cache' });
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`);
+    }
+    const data = await res.json();
+    state.updatedAt = data.updatedAt || '';
+    state.members = sortMembers(Array.isArray(data.members) ? data.members : []);
+    refreshDirectoryUI();
+  } catch (err) {
+    dom.meta.textContent = 'Could not load directory data.';
+    dom.emptyState.hidden = false;
+  } finally {
+    dom.loadingState.hidden = true;
+  }
+}
+
+function refreshDirectoryUI() {
+  updateMetaAndCounts();
+  populateBatchDropdown();
+  updateTabUI();
+  updateDisciplineUI();
+  renderCards();
+}
+
+function updateMetaAndCounts() {
+  const total = state.members.length;
+  const currentCount = state.members.filter((m) => m.status === 'current').length;
+  const alumniCount = state.members.filter((m) => m.status === 'alumni').length;
+
+  dom.countCurrent.textContent = String(currentCount);
+  dom.countAlumni.textContent = String(alumniCount);
+  dom.countAll.textContent = String(total);
+
+  const updatedPart = state.updatedAt ? ` · Updated ${state.updatedAt}` : '';
+  dom.meta.textContent = `${total} ${total === 1 ? 'athlete' : 'athletes'}${updatedPart}`;
+}
+
+function populateBatchDropdown() {
+  const previous = state.activeBatch;
+  const batches = Array.from(
+    new Set(state.members.map((m) => Number(m.batch)).filter((b) => Number.isFinite(b) && b > 0))
+  ).sort((a, b) => b - a);
+
+  dom.batchFilter.innerHTML = '';
+  const defaultOpt = document.createElement('option');
+  defaultOpt.value = 'all';
+  defaultOpt.textContent = 'All Batches';
+  dom.batchFilter.appendChild(defaultOpt);
+
+  batches.forEach((batch) => {
+    const opt = document.createElement('option');
+    opt.value = String(batch);
+    opt.textContent = `Batch ${batch}`;
+    dom.batchFilter.appendChild(opt);
+  });
+
+  if (previous !== 'all' && batches.includes(Number(previous))) {
+    dom.batchFilter.value = previous;
+  } else {
+    state.activeBatch = 'all';
+    dom.batchFilter.value = 'all';
+  }
+}
+
+function updateTabUI() {
+  dom.tabs.forEach((tab) => {
+    const isActive = tab.dataset.status === state.activeStatus;
+    tab.classList.toggle('is-active', isActive);
+    tab.setAttribute('aria-selected', String(isActive));
+  });
+}
+
+function updateDisciplineUI() {
+  dom.disciplineChips.forEach((chip) => {
+    const isActive = chip.dataset.discipline === state.activeDiscipline;
+    chip.classList.toggle('is-active', isActive);
+    chip.setAttribute('aria-pressed', String(isActive));
+  });
+}
+
+function getFilteredMembers() {
+  return state.members.filter((member) => {
+    if (state.activeStatus !== 'all' && member.status !== state.activeStatus) {
+      return false;
+    }
+    if (state.activeBatch !== 'all' && String(member.batch) !== state.activeBatch) {
+      return false;
+    }
+    if (state.activeDiscipline !== 'all') {
+      const cats = Array.isArray(member.categories) ? member.categories : [];
+      if (!cats.includes(state.activeDiscipline)) {
+        return false;
+      }
+    }
+    if (state.searchQuery) {
+      const haystack = [
+        member.name || '',
+        member.events || '',
+        Array.isArray(member.categories) ? member.categories.join(' ') : '',
+        member.batch ? String(member.batch) : '',
+        member.location || '',
+      ]
+        .join(' ')
+        .toLowerCase();
+      if (!haystack.includes(state.searchQuery)) {
+        return false;
+      }
+    }
+    return true;
+  });
+}
+
+function renderCards() {
+  const filtered = getFilteredMembers();
+  dom.grid.innerHTML = '';
+
+  if (filtered.length === 0) {
+    dom.emptyState.hidden = false;
+    return;
+  }
+
+  dom.emptyState.hidden = true;
+  const fragment = document.createDocumentFragment();
+  filtered.forEach((member) => {
+    fragment.appendChild(createAthleteCard(member));
+  });
+  dom.grid.appendChild(fragment);
+}
+
+function createAthleteCard(member) {
+  const card = document.createElement('article');
+  card.className = 'athlete-card';
+
+  const header = document.createElement('div');
+  header.className = 'card-header';
+
+  const avatarWrap = document.createElement('div');
+  avatarWrap.className = 'avatar-wrap';
+
+  if (member.photo) {
+    const img = document.createElement('img');
+    img.className = 'avatar-img';
+    img.loading = 'lazy';
+    img.width = 56;
+    img.height = 56;
+    img.alt = `${member.name} photo`;
+    img.src = member.photo.startsWith('data:') ? member.photo : `assets/photos/${member.photo}`;
+    img.addEventListener('error', () => {
+      avatarWrap.replaceChildren(createInitialsAvatar(member.name));
+    });
+    avatarWrap.appendChild(img);
+  } else {
+    avatarWrap.appendChild(createInitialsAvatar(member.name));
+  }
+
+  const identity = document.createElement('div');
+  identity.className = 'card-identity';
+
+  const nameEl = document.createElement('h3');
+  nameEl.className = 'athlete-name';
+  nameEl.textContent = member.name || 'Unnamed Athlete';
+
+  const pill = document.createElement('span');
+  const isAlumni = member.status === 'alumni';
+  pill.className = `status-pill ${isAlumni ? 'status-pill--alumni' : 'status-pill--current'}`;
+  const shortBatch = member.batch ? `'${String(member.batch).slice(-2)}` : '';
+  if (isAlumni) {
+    pill.textContent = `Alumni ${shortBatch}`.trim();
+  } else {
+    const prog = member.program ? `${member.program} ` : '';
+    pill.textContent = `${prog}${shortBatch}`.trim() || 'Current Team';
+  }
+
+  identity.append(nameEl, pill);
+  header.append(avatarWrap, identity);
+  card.appendChild(header);
+
+  const cats = Array.isArray(member.categories) ? member.categories : [];
+  if (cats.length > 0) {
+    const badgeRow = document.createElement('div');
+    badgeRow.className = 'badge-row';
+    cats.forEach((cat) => {
+      const badge = document.createElement('span');
+      badge.className = 'discipline-badge';
+      badge.textContent = cat;
+      badgeRow.appendChild(badge);
+    });
+    card.appendChild(badgeRow);
+  }
+
+  if (member.events) {
+    const eventsEl = document.createElement('p');
+    eventsEl.className = 'card-events';
+    eventsEl.textContent = member.events;
+    card.appendChild(eventsEl);
+  }
+
+  if (member.pb) {
+    const pbEl = document.createElement('p');
+    pbEl.className = 'card-pb';
+    pbEl.textContent = `PB: ${member.pb}`;
+    card.appendChild(pbEl);
+  }
+
+  if (member.location) {
+    const locEl = document.createElement('p');
+    locEl.className = 'card-location';
+    locEl.textContent = member.location;
+    card.appendChild(locEl);
+  }
+
+  const helpTags = Array.isArray(member.helpTags) ? member.helpTags.slice(0, 3) : [];
+  if (helpTags.length > 0) {
+    const tagsRow = document.createElement('div');
+    tagsRow.className = 'help-tags';
+    helpTags.forEach((tag) => {
+      const tagEl = document.createElement('span');
+      tagEl.className = 'help-tag';
+      tagEl.textContent = tag;
+      tagsRow.appendChild(tagEl);
+    });
+    card.appendChild(tagsRow);
+  }
+
+  const actions = buildCardActions(member);
+  if (actions) {
+    card.appendChild(actions);
+  }
+
+  return card;
+}
+
+function createInitialsAvatar(name) {
+  const el = document.createElement('div');
+  el.className = 'avatar-fallback';
+  el.setAttribute('aria-hidden', 'true');
+  el.textContent = getInitials(name);
+  el.style.backgroundColor = getAvatarColor(name);
+  return el;
+}
+
+function getInitials(name) {
+  const parts = String(name || '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (parts.length === 0) return '?';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
+function getAvatarColor(name) {
+  let hash = 0;
+  const str = String(name || '');
+  for (let i = 0; i < str.length; i += 1) {
+    hash = (hash * 31 + str.charCodeAt(i)) >>> 0;
+  }
+  return AVATAR_COLORS[hash % AVATAR_COLORS.length];
+}
+
+function buildCardActions(member) {
+  const phone = normalizePhoneE164(member.phone || '');
+  const linkedin = safeHttpUrl(member.linkedin || '');
+  if (!phone && !linkedin) {
+    return null;
+  }
+
+  const row = document.createElement('div');
+  row.className = 'card-actions';
+
+  if (phone) {
+    const waDigits = phone.replace(/^\+/, '');
+    const waLink = document.createElement('a');
+    waLink.className = 'action-btn action-btn--whatsapp';
+    waLink.href = `https://wa.me/${waDigits}`;
+    waLink.target = '_blank';
+    waLink.rel = 'noopener noreferrer';
+    waLink.setAttribute('aria-label', `WhatsApp ${member.name}`);
+    waLink.appendChild(createSvgIcon('whatsapp'));
+    waLink.appendChild(document.createTextNode('WhatsApp'));
+    row.appendChild(waLink);
+
+    const callLink = document.createElement('a');
+    callLink.className = 'action-btn';
+    callLink.href = `tel:${phone}`;
+    callLink.setAttribute('aria-label', `Call ${member.name}`);
+    callLink.appendChild(createSvgIcon('phone'));
+    callLink.appendChild(document.createTextNode('Call'));
+    row.appendChild(callLink);
+  }
+
+  if (linkedin) {
+    const liLink = document.createElement('a');
+    liLink.className = 'action-btn';
+    liLink.href = linkedin;
+    liLink.target = '_blank';
+    liLink.rel = 'noopener noreferrer';
+    liLink.setAttribute('aria-label', `LinkedIn profile for ${member.name}`);
+    liLink.appendChild(createSvgIcon('linkedin'));
+    liLink.appendChild(document.createTextNode('LinkedIn'));
+    row.appendChild(liLink);
+  }
+
+  return row;
+}
+
+function createSvgIcon(type) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '2');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  svg.setAttribute('aria-hidden', 'true');
+
+  const path = document.createElementNS(ns, 'path');
+  if (type === 'whatsapp') {
+    path.setAttribute(
+      'd',
+      'M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z'
+    );
+  } else if (type === 'phone') {
+    path.setAttribute(
+      'd',
+      'M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z'
+    );
+  } else {
+    path.setAttribute(
+      'd',
+      'M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6zM2 9h4v12H2z'
+    );
+    const circle = document.createElementNS(ns, 'circle');
+    circle.setAttribute('cx', '4');
+    circle.setAttribute('cy', '4');
+    circle.setAttribute('r', '2');
+    svg.appendChild(circle);
+  }
+
+  svg.appendChild(path);
+  return svg;
+}
+
+function safeHttpUrl(raw) {
+  if (!raw) return '';
+  try {
+    const parsed = new URL(raw.trim());
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.href;
+    }
+  } catch {
+    return '';
+  }
+  return '';
+}
+
+function normalizePhoneE164(raw) {
+  const digits = String(raw || '').replace(/\D/g, '');
+  if (!digits) return '';
+  if (digits.length === 10) return `+91${digits}`;
+  if (digits.length === 11 && digits.startsWith('0')) return `+91${digits.slice(1)}`;
+  if (digits.length === 12 && digits.startsWith('91')) return `+${digits}`;
+  return '';
+}
+
+function openProfileModal() {
+  clearFormStatus();
+  dom.modal.showModal();
+}
+
+function setFormStatus(message, type) {
+  dom.formStatus.textContent = message;
+  dom.formStatus.classList.remove('is-error', 'is-success');
+  if (type === 'error') dom.formStatus.classList.add('is-error');
+  if (type === 'success') dom.formStatus.classList.add('is-success');
+  dom.formStatus.hidden = false;
+}
+
+function clearFormStatus() {
+  dom.formStatus.textContent = '';
+  dom.formStatus.classList.remove('is-error', 'is-success');
+  dom.formStatus.hidden = true;
+}
+
+async function handlePhotoSelect(event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) {
+    resetPhotoState();
+    return;
+  }
+  if (!file.type.startsWith('image/')) {
+    resetPhotoState();
+    setFormStatus('Please select a valid image file.', 'error');
+    return;
+  }
+
+  try {
+    const dataUrl = await compressSquareJpeg(file, 400, 60 * 1024);
+    state.photoDataUrl = dataUrl;
+    state.photoBase64 = dataUrl.replace(/^data:image\/jpeg;base64,/, '');
+    dom.photoPreview.src = dataUrl;
+    dom.photoPreview.hidden = false;
+    clearFormStatus();
+  } catch {
+    resetPhotoState();
+    setFormStatus('Could not process that image. Please try another photo.', 'error');
+  }
+}
+
+function resetPhotoState() {
+  state.photoBase64 = '';
+  state.photoDataUrl = '';
+  dom.photoPreview.removeAttribute('src');
+  dom.photoPreview.hidden = true;
+}
+
+function compressSquareJpeg(file, size, maxBytes) {
+  return new Promise((resolve, reject) => {
+    const objectUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(objectUrl);
+      const side = Math.min(img.naturalWidth, img.naturalHeight);
+      const sx = (img.naturalWidth - side) / 2;
+      const sy = (img.naturalHeight - side) / 2;
+
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        reject(new Error('Canvas 2D unavailable'));
+        return;
+      }
+
+      ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+      let dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+      const approxBytes = Math.ceil((dataUrl.length - 'data:image/jpeg;base64,'.length) * 0.75);
+      if (approxBytes > maxBytes) {
+        dataUrl = canvas.toDataURL('image/jpeg', 0.65);
+      }
+      resolve(dataUrl);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error('Image load failed'));
+    };
+    img.src = objectUrl;
+  });
+}
+
+async function handleFormSubmit(event) {
+  event.preventDefault();
+  clearFormStatus();
+
+  const formData = new FormData(dom.form);
+  const honeypot = String(formData.get('website') || '').trim();
+  if (honeypot) {
+    setFormStatus('Saved! Your profile will appear on the site in ~30 seconds.', 'success');
+    return;
+  }
+
+  const name = String(formData.get('name') || '').trim();
+  const status = String(formData.get('status') || '').trim();
+  const batch = Number.parseInt(String(formData.get('batch') || ''), 10);
+  const program = String(formData.get('program') || '').trim();
+  const categories = formData.getAll('categories').map((v) => String(v).trim()).filter(Boolean);
+  const events = String(formData.get('events') || '').trim();
+  const pb = String(formData.get('pb') || '').trim();
+  const rawPhone = String(formData.get('phone') || '').trim();
+  const showPhone = formData.get('showPhone') !== null;
+  const location = String(formData.get('location') || '').trim();
+  const linkedin = String(formData.get('linkedin') || '').trim();
+  const helpTags = String(formData.get('helpTags') || '')
+    .split(',')
+    .map((t) => t.trim())
+    .filter(Boolean)
+    .slice(0, 3);
+
+  if (!name) {
+    setFormStatus('Full Name is required.', 'error');
+    return;
+  }
+  if (!['current', 'alumni'].includes(status)) {
+    setFormStatus('Please select Current Team or Alumni.', 'error');
+    return;
+  }
+  if (!Number.isFinite(batch) || batch < 2008 || batch > 2035) {
+    setFormStatus('Please enter a valid Batch Year (2008–2035).', 'error');
+    return;
+  }
+  if (categories.length === 0) {
+    setFormStatus('Please select at least one discipline.', 'error');
+    return;
+  }
+  if (!events) {
+    setFormStatus('Events are required.', 'error');
+    return;
+  }
+
+  const normalizedPhone = normalizePhoneE164(rawPhone);
+  if (rawPhone && !normalizedPhone) {
+    setFormStatus('Please enter a valid 10-digit Indian phone number.', 'error');
+    return;
+  }
+
+  const payload = {
+    name,
+    status,
+    batch,
+    program,
+    categories,
+    events,
+    pb,
+    phone: normalizedPhone,
+    showPhone,
+    location,
+    linkedin,
+    helpTags,
+    photoBase64: state.photoBase64,
+    website: '',
+  };
+
+  if (APPS_SCRIPT_URL.startsWith('REPLACE_WITH_')) {
+    const localMember = {
+      name,
+      status,
+      batch,
+      program,
+      categories,
+      events,
+      pb,
+      photo: state.photoDataUrl || '',
+      location,
+      linkedin: safeHttpUrl(linkedin),
+      helpTags,
+    };
+    if (showPhone && normalizedPhone) {
+      localMember.phone = normalizedPhone;
+    }
+
+    upsertLocalMember(localMember);
+    state.activeStatus = status;
+    refreshDirectoryUI();
+    dom.form.reset();
+    resetPhotoState();
+    setFormStatus(
+      'Demo mode: Apps Script URL not configured yet. Profile added locally for preview.',
+      'success'
+    );
+    return;
+  }
+
+  dom.submitBtn.disabled = true;
+  setFormStatus('Saving profile...', 'info');
+
+  try {
+    const res = await fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload),
+    });
+    const result = await res.json();
+    if (!res.ok || !result.ok) {
+      throw new Error(result.message || `Request failed (${res.status})`);
+    }
+    dom.form.reset();
+    resetPhotoState();
+    setFormStatus('Saved! Your profile will appear on the site in ~30 seconds.', 'success');
+  } catch (err) {
+    setFormStatus(
+      `Could not save profile: ${err instanceof Error ? err.message : 'Unknown error'}`,
+      'error'
+    );
+  } finally {
+    dom.submitBtn.disabled = false;
+  }
+}
+
+function upsertLocalMember(member) {
+  const idx = state.members.findIndex((existing) => {
+    if (member.phone && existing.phone && existing.phone === member.phone) {
+      return true;
+    }
+    return (
+      existing.name.trim().toLowerCase() === member.name.trim().toLowerCase() &&
+      Number(existing.batch) === Number(member.batch)
+    );
+  });
+
+  if (idx >= 0) {
+    state.members[idx] = { ...state.members[idx], ...member };
+  } else {
+    state.members.push(member);
+  }
+  state.members = sortMembers(state.members);
+}
+
+function sortMembers(members) {
+  return [...members].sort((a, b) => {
+    const statusOrder = (s) => (s === 'current' ? 0 : 1);
+    const diffStatus = statusOrder(a.status) - statusOrder(b.status);
+    if (diffStatus !== 0) return diffStatus;
+
+    const diffBatch = (Number(b.batch) || 0) - (Number(a.batch) || 0);
+    if (diffBatch !== 0) return diffBatch;
+
+    return String(a.name || '').localeCompare(String(b.name || ''));
+  });
+}

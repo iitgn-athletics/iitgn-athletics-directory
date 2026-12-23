@@ -1,0 +1,295 @@
+/**
+ * Google Apps Script backend for IITGN Athletics Directory.
+ *
+ * Required Script Properties (Project Settings -> Script Properties):
+ * - GITHUB_TOKEN: Fine-grained PAT with Contents: Read & Write on the repo
+ * - GITHUB_OWNER: GitHub org or username (e.g. "iitgn-athletics")
+ * - GITHUB_REPO:  Repository name (e.g. "athletics-directory")
+ */
+
+const SHEET_HEADERS = [
+  "Full Name",
+  "Status",
+  "Batch Year",
+  "Program",
+  "Category",
+  "Events",
+  "Personal Best",
+  "Phone",
+  "Show Phone",
+  "Photo Filename",
+  "Current Location / Role",
+  "LinkedIn",
+  "Can Help With",
+  "Approved",
+];
+
+function onOpen() {
+  SpreadsheetApp.getUi()
+    .createMenu("Athletics Directory")
+    .addItem("Publish to Website", "triggerPublish")
+    .addToUi();
+}
+
+function doPost(e) {
+  try {
+    if (!e || !e.postData || !e.postData.contents) {
+      return jsonResponse_({ ok: false, error: "Empty request body." });
+    }
+
+    const payload = JSON.parse(e.postData.contents);
+
+    // Honeypot check
+    if (payload.website && String(payload.website).trim() !== "") {
+      return jsonResponse_({ ok: false, error: "Submission rejected." });
+    }
+
+    // Required fields validation
+    const categories = Array.isArray(payload.categories)
+      ? payload.categories.map((c) => String(c).trim()).filter(Boolean)
+      : String(payload.categories || "")
+          .split(",")
+          .map((c) => c.trim())
+          .filter(Boolean);
+
+    const name = String(payload.name || "").trim();
+    const status = String(payload.status || "").trim().toLowerCase();
+    const batch = String(payload.batch || "").trim();
+    const events = String(payload.events || "").trim();
+
+    if (!name || !status || !batch || categories.length === 0 || !events) {
+      return jsonResponse_({
+        ok: false,
+        error: "Missing required fields (name, status, batch, categories, events).",
+      });
+    }
+
+    const normalizedPhone = normalizePhone_(payload.phone);
+    const showPhone =
+      payload.showPhone === true ||
+      String(payload.showPhone || "").trim().toLowerCase() === "yes"
+        ? "Yes"
+        : "No";
+
+    const helpTags = Array.isArray(payload.helpTags)
+      ? payload.helpTags.map((t) => String(t).trim()).filter(Boolean).slice(0, 3)
+      : String(payload.helpTags || "")
+          .split(",")
+          .map((t) => t.trim())
+          .filter(Boolean)
+          .slice(0, 3);
+
+    const sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+    const colMap = ensureHeaders_(sheet);
+
+    const existingRowIndex = findMatchingRow_(sheet, colMap, normalizedPhone, name, batch);
+
+    let photoFilename = existingRowIndex
+      ? String(sheet.getRange(existingRowIndex, colMap["Photo Filename"]).getValue() || "").trim()
+      : "";
+
+    if (payload.photoBase64 && String(payload.photoBase64).trim() !== "") {
+      const slug = slugify_(name) || "member";
+      photoFilename = `${slug}-${batch}.jpg`;
+      const base64Clean = String(payload.photoBase64)
+        .replace(/^data:image\/[a-zA-Z0-9.+-]+;base64,/, "")
+        .trim();
+      uploadPhotoToGitHub_(photoFilename, base64Clean, `chore: upload photo for ${name}`);
+    }
+
+    const rowData = {
+      "Full Name": name,
+      Status: status,
+      "Batch Year": batch,
+      Program: String(payload.program || "").trim(),
+      Category: categories.join(", "),
+      Events: events,
+      "Personal Best": String(payload.pb || "").trim(),
+      Phone: normalizedPhone,
+      "Show Phone": showPhone,
+      "Photo Filename": photoFilename,
+      "Current Location / Role": String(payload.location || "").trim(),
+      LinkedIn: String(payload.linkedin || "").trim(),
+      "Can Help With": helpTags.join(", "),
+      Approved: "Yes",
+    };
+
+    const targetRow = existingRowIndex || sheet.getLastRow() + 1;
+    const width = Object.keys(colMap).length;
+    const rowValues = new Array(width).fill("");
+    if (existingRowIndex) {
+      const current = sheet.getRange(existingRowIndex, 1, 1, width).getValues()[0];
+      for (let i = 0; i < width; i++) rowValues[i] = current[i];
+    }
+
+    Object.keys(rowData).forEach((header) => {
+      if (colMap[header]) {
+        rowValues[colMap[header] - 1] = rowData[header];
+      }
+    });
+
+    sheet.getRange(targetRow, 1, 1, width).setValues([rowValues]);
+
+    dispatchWorkflow_();
+
+    return jsonResponse_({
+      ok: true,
+      message: "Profile saved and publish triggered.",
+    });
+  } catch (err) {
+    return jsonResponse_({
+      ok: false,
+      error: err && err.message ? err.message : String(err),
+    });
+  }
+}
+
+function triggerPublish() {
+  dispatchWorkflow_();
+  try {
+    SpreadsheetApp.getActiveSpreadsheet().toast(
+      "Website sync triggered. Changes will appear in ~30 seconds.",
+      "Athletics Directory",
+      5
+    );
+  } catch (_) {
+    // No UI context when executed outside spreadsheet UI
+  }
+}
+
+function getGitHubConfig_() {
+  const props = PropertiesService.getScriptProperties();
+  const token = props.getProperty("GITHUB_TOKEN");
+  const owner = props.getProperty("GITHUB_OWNER");
+  const repo = props.getProperty("GITHUB_REPO");
+  if (!token || !owner || !repo) {
+    throw new Error("Missing GITHUB_TOKEN, GITHUB_OWNER, or GITHUB_REPO in Script Properties.");
+  }
+  return { token, owner, repo };
+}
+
+function uploadPhotoToGitHub_(filename, base64Content, commitMessage) {
+  const { token, owner, repo } = getGitHubConfig_();
+  const url = `https://api.github.com/repos/${owner}/${repo}/contents/assets/photos/${encodeURIComponent(filename)}`;
+  const headers = {
+    Authorization: `Bearer ${token}`,
+    Accept: "application/vnd.github+json",
+    "X-GitHub-Api-Version": "2022-11-28",
+  };
+
+  let sha = null;
+  const getResp = UrlFetchApp.fetch(url, {
+    method: "get",
+    headers,
+    muteHttpExceptions: true,
+  });
+  if (getResp.getResponseCode() === 200) {
+    sha = JSON.parse(getResp.getContentText()).sha || null;
+  }
+
+  const body = {
+    message: commitMessage,
+    content: base64Content,
+  };
+  if (sha) {
+    body.sha = sha;
+  }
+
+  const putResp = UrlFetchApp.fetch(url, {
+    method: "put",
+    contentType: "application/json",
+    headers,
+    payload: JSON.stringify(body),
+    muteHttpExceptions: true,
+  });
+  const code = putResp.getResponseCode();
+  if (code < 200 || code >= 300) {
+    throw new Error(`GitHub photo upload failed (${code}): ${putResp.getContentText()}`);
+  }
+}
+
+function dispatchWorkflow_() {
+  const { token, owner, repo } = getGitHubConfig_();
+  const url = `https://api.github.com/repos/${owner}/${repo}/dispatches`;
+  const resp = UrlFetchApp.fetch(url, {
+    method: "post",
+    contentType: "application/json",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28",
+    },
+    payload: JSON.stringify({ event_type: "directory_updated" }),
+    muteHttpExceptions: true,
+  });
+  const code = resp.getResponseCode();
+  if (code < 200 || code >= 300) {
+    throw new Error(`GitHub dispatch failed (${code}): ${resp.getContentText()}`);
+  }
+}
+
+function ensureHeaders_(sheet) {
+  if (sheet.getLastRow() === 0) {
+    sheet.getRange(1, 1, 1, SHEET_HEADERS.length).setValues([SHEET_HEADERS]);
+  }
+  const lastCol = Math.max(sheet.getLastColumn(), SHEET_HEADERS.length);
+  const headerRow = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+  const colMap = {};
+  headerRow.forEach((h, idx) => {
+    const key = String(h || "").trim();
+    if (key) colMap[key] = idx + 1;
+  });
+  return colMap;
+}
+
+function findMatchingRow_(sheet, colMap, normalizedPhone, name, batch) {
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return null;
+
+  const numCols = sheet.getLastColumn();
+  const values = sheet.getRange(2, 1, lastRow - 1, numCols).getValues();
+  const nameIdx = (colMap["Full Name"] || 1) - 1;
+  const batchIdx = (colMap["Batch Year"] || 3) - 1;
+  const phoneIdx = (colMap["Phone"] || 8) - 1;
+
+  const targetName = name.toLowerCase();
+  const targetBatch = String(batch).trim();
+
+  for (let i = 0; i < values.length; i++) {
+    const row = values[i];
+    if (normalizedPhone) {
+      const rowPhone = normalizePhone_(row[phoneIdx]);
+      if (rowPhone && rowPhone === normalizedPhone) {
+        return i + 2;
+      }
+    }
+    const rowName = String(row[nameIdx] || "").trim().toLowerCase();
+    const rowBatch = String(row[batchIdx] || "").trim();
+    if (rowName === targetName && rowBatch === targetBatch) {
+      return i + 2;
+    }
+  }
+  return null;
+}
+
+function normalizePhone_(raw) {
+  if (!raw) return "";
+  let digits = String(raw).trim().replace(/[^\d+]/g, "");
+  if (digits.startsWith("+")) digits = digits.slice(1);
+  if (digits.length === 12 && digits.startsWith("91")) digits = digits.slice(2);
+  else if (digits.length === 11 && digits.startsWith("0")) digits = digits.slice(1);
+  return /^\d{10}$/.test(digits) ? `+91${digits}` : "";
+}
+
+function slugify_(text) {
+  return String(text || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+function jsonResponse_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(
+    ContentService.MimeType.JSON
+  );
+}
