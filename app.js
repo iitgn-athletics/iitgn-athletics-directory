@@ -57,6 +57,8 @@ function cacheDom() {
   dom.formStatus = document.getElementById('form-status');
   dom.photoInput = document.getElementById('field-photo');
   dom.photoPreview = document.getElementById('photo-preview');
+  dom.medalRows = document.getElementById('medal-rows');
+  dom.addMedalRowBtn = document.getElementById('add-medal-row');
   dom.lightbox = document.getElementById('photo-lightbox');
   dom.lightboxImg = document.getElementById('lightbox-img');
   dom.lightboxCaption = document.getElementById('lightbox-caption');
@@ -109,6 +111,7 @@ function bindEvents() {
   attachLightDismissFallback(dom.lightbox);
 
   dom.photoInput.addEventListener('change', handlePhotoSelect);
+  dom.addMedalRowBtn.addEventListener('click', () => addMedalRow());
   dom.form.addEventListener('submit', handleFormSubmit);
 }
 
@@ -557,8 +560,83 @@ function normalizePhoneE164(raw) {
 }
 
 function openProfileModal() {
+  dom.form.reset();
+  dom.medalRows.innerHTML = '';
+  resetPhotoState();
   clearFormStatus();
   dom.modal.showModal();
+}
+
+function addMedalRow() {
+  const row = document.createElement('div');
+  row.className = 'medal-row';
+
+  const tierSelect = document.createElement('select');
+  tierSelect.setAttribute('aria-label', 'Medal');
+  ['Gold', 'Silver', 'Bronze'].forEach((tier) => {
+    const opt = document.createElement('option');
+    opt.value = tier;
+    opt.textContent = tier;
+    tierSelect.appendChild(opt);
+  });
+
+  const eventInput = document.createElement('input');
+  eventInput.type = 'text';
+  eventInput.setAttribute('aria-label', 'Medal event');
+  eventInput.placeholder = 'Event (e.g. 4x100m Relay)';
+
+  const yearInput = document.createElement('input');
+  yearInput.type = 'number';
+  yearInput.inputMode = 'numeric';
+  yearInput.min = '2008';
+  yearInput.max = '2035';
+  yearInput.setAttribute('aria-label', 'Medal year');
+  yearInput.placeholder = 'Year (2026)';
+
+  const perfInput = document.createElement('input');
+  perfInput.type = 'text';
+  perfInput.className = 'medal-row-perf';
+  perfInput.setAttribute('aria-label', 'Performance timing or distance');
+  perfInput.placeholder = 'Timing / distance (optional, e.g. 43.55s or 6.85m)';
+
+  const removeBtn = document.createElement('button');
+  removeBtn.type = 'button';
+  removeBtn.className = 'btn btn-secondary btn-sm medal-row-remove';
+  removeBtn.textContent = 'Remove';
+  removeBtn.addEventListener('click', () => row.remove());
+
+  row.append(tierSelect, eventInput, yearInput, perfInput, removeBtn);
+  dom.medalRows.appendChild(row);
+  eventInput.focus();
+}
+
+function collectMedalsInput() {
+  const rows = Array.from(dom.medalRows.querySelectorAll('.medal-row'));
+  const formatted = [];
+
+  for (const row of rows) {
+    const tier = row.querySelector('select').value;
+    const inputs = row.querySelectorAll('input');
+    const eventName = inputs[0].value.trim();
+    const yearRaw = inputs[1].value.trim();
+    const perf = inputs[2].value.trim();
+
+    if (!eventName && !yearRaw && !perf) {
+      continue;
+    }
+
+    const yearNum = Number.parseInt(yearRaw, 10);
+    if (!eventName || !Number.isFinite(yearNum) || yearNum < 2008 || yearNum > 2035) {
+      return {
+        error: 'Please enter both Event and a valid Year (2008–2035) for each Inter-IIT medal, or remove the row.',
+      };
+    }
+
+    const details = perf ? `${yearNum}, ${perf}` : String(yearNum);
+    formatted.push(`${tier}: ${eventName} (${details})`);
+  }
+
+  return { value: formatted.join('; ') };
 }
 
 function setFormStatus(message, type) {
@@ -666,7 +744,12 @@ async function handleFormSubmit(event) {
   const rawPhone = String(formData.get('phone') || '').trim();
   const showPhone = formData.get('showPhone') !== null;
   const linkedin = String(formData.get('linkedin') || '').trim();
-  const medals = String(formData.get('medals') || '').trim();
+  const medalsResult = collectMedalsInput();
+  if (medalsResult.error) {
+    setFormStatus(medalsResult.error, 'error');
+    return;
+  }
+  const medals = medalsResult.value;
 
   if (!name) {
     setFormStatus('Full Name is required.', 'error');
@@ -733,6 +816,7 @@ async function handleFormSubmit(event) {
     state.activeStatus = status;
     refreshDirectoryUI();
     dom.form.reset();
+    dom.medalRows.innerHTML = '';
     resetPhotoState();
     setFormStatus(
       'Demo mode: Apps Script URL not configured yet. Profile added locally for preview.',
@@ -755,6 +839,7 @@ async function handleFormSubmit(event) {
       throw new Error(result.message || `Request failed (${res.status})`);
     }
     dom.form.reset();
+    dom.medalRows.innerHTML = '';
     resetPhotoState();
     setFormStatus('Saved! Your profile will appear on the site in ~30 seconds.', 'success');
   } catch (err) {

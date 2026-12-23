@@ -862,6 +862,58 @@ dialog.profile-modal[open] {
   flex-wrap: wrap;
 }
 
+.medals-fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.medals-fieldset legend {
+  font-size: 0.875rem;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.medal-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.medal-rows:empty {
+  margin-bottom: 0;
+}
+
+.medal-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background-color: var(--surface-muted);
+}
+
+@media (min-width: 520px) {
+  .medal-row {
+    grid-template-columns: minmax(0, 110px) minmax(0, 1fr) minmax(0, 110px);
+  }
+  .medal-row-perf {
+    grid-column: 1 / 3;
+  }
+  .medal-row-remove {
+    justify-self: end;
+  }
+}
+
+.btn-sm {
+  min-height: 44px;
+  padding: 6px 12px;
+  font-size: 0.875rem;
+}
+
 .photo-preview {
   width: 56px;
   height: 56px;

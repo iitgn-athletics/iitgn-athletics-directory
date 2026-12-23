@@ -233,10 +233,11 @@
             <input type="url" id="field-linkedin" name="linkedin" placeholder="https://linkedin.com/in/username">
           </div>
 
-          <div class="form-field form-field--full">
-            <label for="field-medals">Inter-IIT Medals <span class="field-hint">(optional, separate multiple with ;)</span></label>
-            <input type="text" id="field-medals" name="medals" placeholder="e.g. Gold: 4x100m Relay (2026); Bronze: 4x100m Relay (2024)">
-          </div>
+          <fieldset class="form-field form-field--full medals-fieldset">
+            <legend>Inter-IIT Medals <span class="field-hint">(optional)</span></legend>
+            <div id="medal-rows" class="medal-rows"></div>
+            <button type="button" id="add-medal-row" class="btn btn-secondary btn-sm">+ Add Inter-IIT Medal</button>
+          </fieldset>
 
           <div class="form-field form-field--full photo-field">
             <label for="field-photo">Profile Photo <span class="field-hint">(optional, auto-cropped square)</span></label>
