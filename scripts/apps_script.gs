@@ -285,13 +285,13 @@ function upsertMedalShowcaseEntry_(raw) {
 
   const { medalsDoc, medalsSha } = readMedalsDoc_();
   const requestedId = String(raw.id || "").trim();
-  const eventStem = eventName.replace(/\([^)]*\)/g, "").trim().toLowerCase();
+  const eventStem = normalizeEventStem_(eventName);
   const baseId = requestedId || slugify_(`inter-iit-${year}-${eventStem || eventName}`);
 
   let existing = medalsDoc.entries.find((e) => {
     if (requestedId && e.id === requestedId) return true;
     if (!requestedId && e.id === baseId) return true;
-    const eStem = String(e.event || "").replace(/\([^)]*\)/g, "").trim().toLowerCase();
+    const eStem = normalizeEventStem_(e.event);
     return Number(e.year) === year && String(e.medal || "").toLowerCase() === medal.toLowerCase() && eStem === eventStem;
   });
 
@@ -358,18 +358,18 @@ function syncMedalEntriesToGitHub_(medalEntries, athleteName) {
     );
     if (!medal || !eventName || !year || !hasMedia) return;
 
-    const eventStem = eventName.replace(/\([^)]*\)/g, "").trim().toLowerCase();
+    const eventStem = normalizeEventStem_(eventName);
     const baseId = slugify_(`inter-iit-${year}-${eventStem || eventName}`);
     let existing = medalsDoc.entries.find((e) => {
       if (e.id === baseId) return true;
-      const eStem = String(e.event || "").replace(/\([^)]*\)/g, "").trim().toLowerCase();
+      const eStem = normalizeEventStem_(e.event);
       return Number(e.year) === year && String(e.medal || "").toLowerCase() === medal.toLowerCase() && eStem === eventStem;
     });
 
     const entryId = existing ? (existing.id || baseId) : baseId;
     const media = uploadMedalMedia_(entryId, eventName, raw);
 
-    const isRelay = /\b(relay|4x\d+|medley)\b/i.test(eventName);
+    const isRelay = /\b(relay|4[*×x]\d+|medley)\b/i.test(eventName);
 
     if (existing) {
       if (media.podiumPhotoPath) existing.podiumPhoto = media.podiumPhotoPath;
@@ -489,6 +489,15 @@ function normalizePhone_(raw) {
   if (digits.length === 12 && digits.startsWith("91")) digits = digits.slice(2);
   else if (digits.length === 11 && digits.startsWith("0")) digits = digits.slice(1);
   return /^\d{10}$/.test(digits) ? `+91${digits}` : "";
+}
+
+function normalizeEventStem_(text) {
+  return String(text || "")
+    .replace(/\([^)]*\)/g, "")
+    .replace(/(\d)\s*[*×x]\s*(\d)/gi, "$1x$2")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
 }
 
 function slugify_(text) {

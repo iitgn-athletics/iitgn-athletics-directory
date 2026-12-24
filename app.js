@@ -1479,22 +1479,29 @@ function entryIncludesAthlete(entry, athleteName) {
   return winners.some((w) => String(w || '').trim().toLowerCase() === target);
 }
 
-function medalTextMatchesEntry(text, entry) {
-  if (!entry) return false;
-  const lower = String(text || '').toLowerCase();
-  const medal = String(entry.medal || '').trim().toLowerCase();
-  const year = entry.year ? String(entry.year).trim() : '';
-  const eventStem = String(entry.event || '')
+function normalizeMedalEventStem(text) {
+  return String(text || '')
     .replace(/\([^)]*\)/g, '')
+    .replace(/(\d)\s*[*×x]\s*(\d)/gi, '$1x$2')
+    .replace(/\s+/g, ' ')
     .trim()
     .toLowerCase();
-  if (medal && !lower.includes(medal)) return false;
-  if (year && !lower.includes(year)) return false;
-  return Boolean(eventStem && lower.includes(eventStem));
+}
+
+function medalTextMatchesEntry(text, entry) {
+  if (!entry) return false;
+  const normalized = normalizeMedalEventStem(text);
+  const rawLower = String(text || '').toLowerCase();
+  const medal = String(entry.medal || '').trim().toLowerCase();
+  const year = entry.year ? String(entry.year).trim() : '';
+  const eventStem = normalizeMedalEventStem(entry.event);
+  if (medal && !rawLower.includes(medal)) return false;
+  if (year && !rawLower.includes(year)) return false;
+  return Boolean(eventStem && normalized.includes(eventStem));
 }
 
 function isRelayEventText(text) {
-  return /\b(relay|4x\d+|medley)\b/i.test(String(text || ''));
+  return /\b(relay|4[*×x]\d+|medley)\b/i.test(String(text || ''));
 }
 
 function parseMedalString(rawText) {
@@ -1515,7 +1522,7 @@ function parseMedalString(rawText) {
     medal,
     year,
     eventBase,
-    eventStem: eventBase.toLowerCase(),
+    eventStem: normalizeMedalEventStem(eventBase),
     perf,
     isRelay: isRelayEventText(eventBase),
   };
