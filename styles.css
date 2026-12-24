@@ -406,6 +406,13 @@ main {
   min-width: 0;
 }
 
+.medal-video-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
 .spotlight-video,
 .medal-video {
   display: block;
@@ -414,6 +421,17 @@ main {
   border-radius: var(--radius-md);
   background-color: var(--bg);
   border: 1px solid var(--border);
+}
+
+.medal-video-embed {
+  aspect-ratio: 16 / 9;
+  height: auto;
+  max-height: none;
+}
+
+.video-newtab-btn {
+  align-self: flex-start;
+  font-size: 0.8125rem;
 }
 
 .spotlight-link {

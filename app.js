@@ -1682,6 +1682,110 @@ function formatMedalsList(medals) {
     .filter(Boolean);
 }
 
+function parseEmbedVideoUrl(videoSrc) {
+  let parsed;
+  try {
+    parsed = new URL(videoSrc);
+  } catch {
+    return '';
+  }
+  const host = parsed.hostname.toLowerCase();
+  if (host === 'youtu.be' || host.endsWith('.youtu.be')) {
+    const id = parsed.pathname.split('/').filter(Boolean)[0] || '';
+    if (/^[a-zA-Z0-9_-]{6,32}$/.test(id)) {
+      return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}`;
+    }
+  }
+  if (host === 'youtube.com' || host.endsWith('.youtube.com') || host === 'youtube-nocookie.com') {
+    const parts = parsed.pathname.split('/').filter(Boolean);
+    let id = '';
+    if (parts[0] === 'shorts' || parts[0] === 'embed' || parts[0] === 'live') {
+      id = parts[1] || '';
+    } else {
+      id = parsed.searchParams.get('v') || '';
+    }
+    if (/^[a-zA-Z0-9_-]{6,32}$/.test(id)) {
+      return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}`;
+    }
+  }
+  if (host === 'drive.google.com') {
+    const fileMatch = /^\/file\/d\/([a-zA-Z0-9_-]+)/.exec(parsed.pathname);
+    const id = (fileMatch && fileMatch[1]) || parsed.searchParams.get('id') || '';
+    if (/^[a-zA-Z0-9_-]{10,120}$/.test(id)) {
+      return `https://drive.google.com/file/d/${encodeURIComponent(id)}/preview`;
+    }
+  }
+  return '';
+}
+
+function createExternalLinkIcon() {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '2');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  svg.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  path.setAttribute('d', 'M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3');
+  svg.appendChild(path);
+  return svg;
+}
+
+/**
+ * Render an inline player (<video> or YouTube/Drive iframe) together with a new-tab link.
+ */
+function createMedalVideoBlock(entry, videoClass) {
+  const videoSrc = String((entry && entry.video) || '').trim();
+  if (!videoSrc) return null;
+
+  const isExternalHttp = /^https?:\/\//i.test(videoSrc);
+  const isSafeRelative = !isExternalHttp && !/^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(videoSrc) && !videoSrc.startsWith('//');
+  const safeUrl = isExternalHttp ? safeHttpUrl(videoSrc) : (isSafeRelative ? videoSrc : '');
+  if (!safeUrl) return null;
+
+  const wrap = document.createElement('div');
+  wrap.className = 'medal-video-wrap';
+
+  const isDirectVideo = /\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(safeUrl) || isSafeRelative;
+  const embedUrl = !isDirectVideo ? parseEmbedVideoUrl(safeUrl) : '';
+
+  if (isDirectVideo) {
+    const video = document.createElement('video');
+    video.className = videoClass;
+    video.controls = true;
+    video.playsInline = true;
+    video.preload = 'metadata';
+    if (entry.podiumPhoto) {
+      video.poster = entry.podiumPhoto;
+    }
+    video.src = safeUrl;
+    wrap.appendChild(video);
+  } else if (embedUrl) {
+    const frame = document.createElement('iframe');
+    frame.className = `${videoClass} medal-video-embed`;
+    frame.src = embedUrl;
+    frame.title = `${entry.event || 'Inter-IIT Medal'} video`;
+    frame.loading = 'lazy';
+    frame.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen';
+    frame.allowFullscreen = true;
+    wrap.appendChild(frame);
+  }
+
+  const newTabLink = document.createElement('a');
+  newTabLink.className = 'action-btn video-newtab-btn';
+  newTabLink.href = safeUrl;
+  newTabLink.target = '_blank';
+  newTabLink.rel = 'noopener noreferrer';
+  const label = document.createElement('span');
+  label.textContent = (isDirectVideo || embedUrl) ? 'Open Video in New Tab' : 'Watch Performance Video';
+  newTabLink.append(createExternalLinkIcon(), label);
+  wrap.appendChild(newTabLink);
+
+  return wrap;
+}
+
 function renderHeroSpotlight() {
   if (!dom.heroSpotlight || state.medalsEntries.length === 0) {
     return;
@@ -1718,19 +1822,9 @@ function renderHeroSpotlight() {
   title.textContent = entry.event || 'Inter-IIT Medal';
   frag.appendChild(title);
 
-  if (entry.video) {
-    const videoSrc = String(entry.video).trim();
-    const isDirectVideo = /\.(mp4|webm|mov)(\?.*)?$/i.test(videoSrc) || !/^https?:\/\//i.test(videoSrc);
-    if (isDirectVideo) {
-      const video = document.createElement('video');
-      video.className = 'spotlight-video';
-      video.controls = true;
-      video.playsInline = true;
-      video.preload = 'metadata';
-      if (entry.podiumPhoto) video.poster = entry.podiumPhoto;
-      video.src = videoSrc;
-      frag.appendChild(video);
-    }
+  const spotlightVideo = createMedalVideoBlock(entry, 'spotlight-video');
+  if (spotlightVideo) {
+    frag.appendChild(spotlightVideo);
   }
 
   if (entry.summary) {
@@ -1861,32 +1955,9 @@ function renderMedalsSection() {
       card.appendChild(photoBtn);
     }
 
-    if (entry.video) {
-      const videoSrc = String(entry.video).trim();
-      const isDirectVideo = /\.(mp4|webm|mov)(\?.*)?$/i.test(videoSrc) || !/^https?:\/\//i.test(videoSrc);
-      if (isDirectVideo) {
-        const video = document.createElement('video');
-        video.className = 'medal-video';
-        video.controls = true;
-        video.playsInline = true;
-        video.preload = 'metadata';
-        if (entry.podiumPhoto) {
-          video.poster = entry.podiumPhoto;
-        }
-        video.src = videoSrc;
-        card.appendChild(video);
-      } else {
-        const safeVideoUrl = safeHttpUrl(videoSrc);
-        if (safeVideoUrl) {
-          const link = document.createElement('a');
-          link.className = 'action-btn';
-          link.href = safeVideoUrl;
-          link.target = '_blank';
-          link.rel = 'noopener noreferrer';
-          link.textContent = 'Watch Performance Video';
-          card.appendChild(link);
-        }
-      }
+    const medalVideo = createMedalVideoBlock(entry, 'medal-video');
+    if (medalVideo) {
+      card.appendChild(medalVideo);
     }
 
     if (entry.summary) {
