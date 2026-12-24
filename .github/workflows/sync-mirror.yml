@@ -1,0 +1,52 @@
+name: Sync Public Showcase Mirror
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["Sync Athletics Directory"]
+    types: [completed]
+
+concurrency:
+  group: sync-mirror
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source directory repo
+        uses: actions/checkout@v4
+        with:
+          path: src
+
+      - name: Checkout public showcase mirror repo
+        uses: actions/checkout@v4
+        with:
+          repository: iitgn-athletics/athletics
+          ssh-key: ${{ secrets.MIRROR_DEPLOY_KEY }}
+          path: mirror
+          persist-credentials: true
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Build read-only mirror without phone numbers or edit controls
+        run: python src/scripts/build_mirror.py --src src --out mirror
+
+      - name: Commit and push updated mirror
+        working-directory: mirror
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add -A
+            git commit -m "chore: sync public showcase from iitgn-athletics-directory"
+            git push
+          else
+            echo "Mirror already up to date."
+          fi
