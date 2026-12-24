@@ -6,8 +6,9 @@
   <meta name="robots" content="noindex, nofollow">
   <title>IITGN Athletics Directory</title>
   <link rel="icon" type="image/png" href="assets/iitgn-athletics-logo.png">
-  <link rel="stylesheet" href="styles.css?v=20261224g">
-  <script src="app.js?v=20261224g" defer></script>
+  <link rel="preload" as="image" href="assets/hero-stadium.webp" type="image/webp">
+  <link rel="stylesheet" href="styles.css?v=20261224i">
+  <script src="app.js?v=20261224i" defer></script>
 </head>
 <body>
   <header class="site-nav">
@@ -26,12 +27,25 @@
     </div>
   </header>
 
-  <div class="page-shell">
-    <main>
-      <section class="hero" aria-labelledby="hero-title">
+  <main>
+    <section class="hero" aria-labelledby="hero-title">
+      <picture class="hero-media" aria-hidden="true">
+        <source srcset="assets/hero-stadium.webp" type="image/webp">
+        <img
+          src="assets/hero-stadium.jpg"
+          alt=""
+          class="hero-bg-img"
+          width="2560"
+          height="1080"
+          fetchpriority="high"
+          decoding="async"
+        >
+      </picture>
+      <div class="hero-scrim" aria-hidden="true"></div>
+      <div class="hero-inner">
         <div class="hero-copy">
           <div class="hero-brand">
-            <img src="assets/iitgn-athletics-logo.png" alt="IIT Gandhinagar Athletics crest" class="hero-crest" width="76" height="76">
+            <img src="assets/iitgn-athletics-logo.png" alt="IIT Gandhinagar Athletics crest" class="hero-crest" width="88" height="88">
             <h1 id="hero-title" class="hero-title">IIT Gandhinagar Athletics</h1>
           </div>
           <p class="hero-subtitle">
@@ -49,53 +63,13 @@
           </div>
           <div class="hero-actions">
             <a href="#roster" class="btn btn-primary">Browse Roster</a>
-            <a href="medals.html" class="btn btn-secondary">Inter-IIT Medalists</a>
+            <a href="medals.html" class="btn btn-secondary hero-btn-secondary">Inter-IIT Medalists</a>
           </div>
         </div>
+      </div>
+    </section>
 
-        <aside id="hero-medal-spotlight" class="hero-spotlight" aria-label="Featured Inter-IIT medal">
-          <div class="medal-card-head">
-            <span class="medal-tier-pill">Gold</span>
-            <span class="medal-meet">Inter-IIT Sports Meet 2026</span>
-          </div>
-          <h2 class="spotlight-title">4&times;100m Relay (43.55s)</h2>
-          <div class="medal-video-wrap">
-            <video
-              class="spotlight-video"
-              controls
-              playsinline
-              preload="metadata"
-              src="assets/medals/inter-iit-2026-4x100m.mp4"
-            ></video>
-            <a
-              class="action-btn video-newtab-btn"
-              href="assets/medals/inter-iit-2026-4x100m.mp4"
-              target="_blank"
-              rel="noopener noreferrer"
-            >Open Video in New Tab</a>
-          </div>
-          <p class="medal-summary">Gold medal in 43.55s. IITGN is in Lane 4 (white jersey).</p>
-          <ol class="relay-legs">
-            <li class="relay-leg-row">
-              <span class="relay-leg-num">Leg 1</span>
-              <span class="relay-leg-name">Darshan Maturi</span>
-            </li>
-            <li class="relay-leg-row">
-              <span class="relay-leg-num">Leg 2</span>
-              <span class="relay-leg-name">Chandan Samrit</span>
-            </li>
-            <li class="relay-leg-row">
-              <span class="relay-leg-num">Leg 3</span>
-              <span class="relay-leg-name">Abhitej Singh Bhullar</span>
-            </li>
-            <li class="relay-leg-row">
-              <span class="relay-leg-num">Leg 4</span>
-              <span class="relay-leg-name">Kshitij Giri</span>
-            </li>
-          </ol>
-          <a href="medals.html" class="spotlight-link">All Inter-IIT Medals</a>
-        </aside>
-      </section>
+    <div class="page-shell page-shell--roster">
 
       <section id="roster" class="roster-section" aria-labelledby="roster-heading">
         <div class="roster-header">
@@ -182,12 +156,26 @@
           <button type="button" id="clear-filters" class="btn btn-secondary">Clear filters</button>
         </div>
       </section>
-    </main>
+    </div>
+  </main>
 
-    <footer class="site-footer">
-      <p>IIT Gandhinagar Athletics Team &amp; Alumni</p>
-    </footer>
-  </div>
+  <footer class="site-footer site-footer--contained">
+    <p>IIT Gandhinagar Athletics Team &amp; Alumni</p>
+    <a
+      href="https://www.instagram.com/athletics_iitgn/"
+      target="_blank"
+      rel="noopener noreferrer"
+      class="footer-social-link"
+      aria-label="IITGN Athletics on Instagram"
+    >
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+        <circle cx="12" cy="12" r="4"></circle>
+        <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+      </svg>
+      <span>@athletics_iitgn</span>
+    </a>
+  </footer>
 
   <dialog id="profile-modal" class="profile-modal" closedby="any" aria-labelledby="modal-title">
     <div class="modal-surface">

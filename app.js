@@ -38,7 +38,6 @@ function cacheDom() {
   dom.meta = document.getElementById('directory-meta');
   dom.heroCurrentCount = document.getElementById('hero-current-count');
   dom.heroAlumniCount = document.getElementById('hero-alumni-count');
-  dom.heroSpotlight = document.getElementById('hero-medal-spotlight');
   dom.openModalBtn = document.getElementById('open-submit-modal');
   dom.tabs = Array.from(document.querySelectorAll('.tab-btn'));
   dom.countCurrent = document.getElementById('count-current');
@@ -240,7 +239,6 @@ async function loadDirectory() {
 
     if (needsDirectory) {
       refreshDirectoryUI();
-      renderHeroSpotlight();
       applyAthleteDeepLink();
     }
 
@@ -1784,81 +1782,6 @@ function createMedalVideoBlock(entry, videoClass) {
   wrap.appendChild(newTabLink);
 
   return wrap;
-}
-
-function renderHeroSpotlight() {
-  if (!dom.heroSpotlight || state.medalsEntries.length === 0) {
-    return;
-  }
-
-  const entry = state.medalsEntries[0];
-  const frag = document.createDocumentFragment();
-
-  const head = document.createElement('div');
-  head.className = 'medal-card-head';
-
-  const medalRaw = String(entry.medal || 'Medal').trim();
-  const tierClass = /silver/i.test(medalRaw)
-    ? 'medal-tier-pill--silver'
-    : /bronze/i.test(medalRaw)
-      ? 'medal-tier-pill--bronze'
-      : '';
-  const tierPill = document.createElement('span');
-  tierPill.className = `medal-tier-pill ${tierClass}`.trim();
-  tierPill.textContent = medalRaw;
-  head.appendChild(tierPill);
-
-  const meetText = String(entry.meet || entry.year || '').trim();
-  if (meetText) {
-    const meetEl = document.createElement('span');
-    meetEl.className = 'medal-meet';
-    meetEl.textContent = meetText;
-    head.appendChild(meetEl);
-  }
-  frag.appendChild(head);
-
-  const title = document.createElement('h2');
-  title.className = 'spotlight-title';
-  title.textContent = entry.event || 'Inter-IIT Medal';
-  frag.appendChild(title);
-
-  const spotlightVideo = createMedalVideoBlock(entry, 'spotlight-video');
-  if (spotlightVideo) {
-    frag.appendChild(spotlightVideo);
-  }
-
-  if (entry.summary) {
-    const summary = document.createElement('p');
-    summary.className = 'medal-summary';
-    summary.textContent = entry.summary;
-    frag.appendChild(summary);
-  }
-
-  const legs = Array.isArray(entry.legs) ? entry.legs : [];
-  if (legs.length > 0) {
-    const list = document.createElement('ol');
-    list.className = 'relay-legs';
-    legs.forEach((item, index) => {
-      const li = document.createElement('li');
-      li.className = 'relay-leg-row';
-
-      const legLabel = document.createElement('span');
-      legLabel.className = 'relay-leg-num';
-      legLabel.textContent = item.leg || `Leg ${index + 1}`;
-
-      li.append(legLabel, createAthleteNameNode(item.athlete));
-      list.appendChild(li);
-    });
-    frag.appendChild(list);
-  }
-
-  const link = document.createElement('a');
-  link.href = 'medals.html';
-  link.className = 'spotlight-link';
-  link.textContent = 'All Inter-IIT Medals';
-  frag.appendChild(link);
-
-  dom.heroSpotlight.replaceChildren(frag);
 }
 
 function renderMedalsSection() {
