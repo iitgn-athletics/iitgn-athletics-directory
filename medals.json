@@ -11,9 +11,22 @@
       "legs": [
         {
           "leg": "Leg 1",
+          "athlete": "Darshan Maturi"
+        },
+        {
+          "leg": "Leg 2",
           "athlete": "Chandan Samrit"
+        },
+        {
+          "leg": "Leg 3",
+          "athlete": "Abhitej Singh Bhullar"
+        },
+        {
+          "leg": "Leg 4",
+          "athlete": "Kshitij Giri"
         }
-      ]
+      ],
+      "summary": "Lane 4 (White Jersey)"
     },
     {
       "id": "inter-iit-2024-4x100m-relay",
