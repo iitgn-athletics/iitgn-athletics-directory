@@ -1,6 +1,21 @@
 {
   "entries": [
     {
+      "id": "inter-iit-2026-4-100m-relay",
+      "year": 2026,
+      "medal": "Gold",
+      "event": "4*100m Relay (43.55s)",
+      "meet": "Inter-IIT Sports Meet 2026",
+      "podiumPhoto": "assets/medals/inter-iit-2026-4-100m-relay-podium.jpg",
+      "video": "https://drive.google.com/file/d/159fxjlRG4L2I-9WW095kfHWWNlkRjbJP/view?usp=sharing",
+      "legs": [
+        {
+          "leg": "Leg 1",
+          "athlete": "Chandan Samrit"
+        }
+      ]
+    },
+    {
       "id": "inter-iit-2024-4x100m-relay",
       "year": 2024,
       "medal": "Bronze",
