@@ -2,6 +2,22 @@
   "updatedAt": "2026-12-24",
   "members": [
     {
+      "name": "Chandan Samrit",
+      "status": "current",
+      "batch": 2029,
+      "program": "BTech, EE",
+      "categories": [
+        "Sprinter"
+      ],
+      "events": "100m, 200m, 400m",
+      "pb": "100m: 11.5s (Inter-IIT 2026)",
+      "medals": "Gold: 4*100m Relay (2026, 43.55s)",
+      "photo": "chandan-samrit-2029.jpg",
+      "linkedin": "https://www.linkedin.com/in/chandan-samrit-50814b379/",
+      "instagram": "https://www.instagram.com/chandan_samrit/",
+      "phone": "+919765728295"
+    },
+    {
       "name": "Kshitij Giri",
       "status": "current",
       "batch": 2028,
