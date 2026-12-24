@@ -16,8 +16,8 @@ from pathlib import Path
 
 from PIL import Image, ImageOps
 
-MAX_PHOTO_DIM = 400
-MAX_PHOTO_BYTES = 80 * 1024
+MAX_PHOTO_DIM = 800
+MAX_PHOTO_BYTES = 300 * 1024
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 
 
@@ -125,7 +125,7 @@ def parse_members(csv_text: str) -> list[dict]:
 
 
 def compress_photos(photos_dir: Path) -> int:
-    """Center-crop and compress images in photos_dir exceeding 400x400 or 80 KB."""
+    """Center-crop and compress images in photos_dir exceeding 800x800 or 250 KB."""
     if not photos_dir.is_dir():
         return 0
 
@@ -152,7 +152,7 @@ def compress_photos(photos_dir: Path) -> int:
 
             side = min(fixed.size)
             left = (fixed.width - side) // 2
-            top = (fixed.height - side) // 2
+            top = int((fixed.height - side) * 0.25) if fixed.height > fixed.width else (fixed.height - side) // 2
             cropped = fixed.crop((left, top, left + side, top + side))
 
             target_dim = min(side, MAX_PHOTO_DIM)
@@ -160,10 +160,10 @@ def compress_photos(photos_dir: Path) -> int:
                 cropped = cropped.resize((target_dim, target_dim), Image.Resampling.LANCZOS)
 
             buf = io.BytesIO()
-            cropped.save(buf, format="JPEG", quality=80, optimize=True)
+            cropped.save(buf, format="JPEG", quality=88, optimize=True)
             if buf.tell() > MAX_PHOTO_BYTES:
                 buf = io.BytesIO()
-                cropped.save(buf, format="JPEG", quality=70, optimize=True)
+                cropped.save(buf, format="JPEG", quality=80, optimize=True)
 
             path.write_bytes(buf.getvalue())
             compressed_count += 1

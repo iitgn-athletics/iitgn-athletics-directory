@@ -1161,7 +1161,7 @@ async function handlePhotoSelect(event) {
   }
 
   try {
-    const dataUrl = await compressImageJpeg(file, 400, 60 * 1024, true);
+    const dataUrl = await compressImageJpeg(file, 800, 280 * 1024, true);
     state.photoDataUrl = dataUrl;
     state.photoBase64 = dataUrl.replace(/^data:image\/jpeg;base64,/, '');
     dom.photoPreview.src = dataUrl;
@@ -1201,6 +1201,9 @@ function compressImageJpeg(file, maxDim, maxBytes, squareCrop) {
         sy = sh > sw ? (sh - side) * 0.25 : (sh - side) / 2;
         sw = side;
         sh = side;
+        const targetDim = Math.max(1, Math.min(maxDim, Math.round(side)));
+        dw = targetDim;
+        dh = targetDim;
       } else {
         const scale = Math.min(1, maxDim / Math.max(sw, sh));
         dw = Math.max(1, Math.round(sw * scale));
@@ -1216,11 +1219,13 @@ function compressImageJpeg(file, maxDim, maxBytes, squareCrop) {
         return;
       }
 
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(img, sx, sy, sw, sh, 0, 0, dw, dh);
-      let dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+      let dataUrl = canvas.toDataURL('image/jpeg', 0.88);
       const approxBytes = Math.ceil((dataUrl.length - 'data:image/jpeg;base64,'.length) * 0.75);
       if (approxBytes > maxBytes) {
-        dataUrl = canvas.toDataURL('image/jpeg', 0.65);
+        dataUrl = canvas.toDataURL('image/jpeg', 0.78);
       }
       resolve(dataUrl);
     };
