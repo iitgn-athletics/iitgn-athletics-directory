@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-24",
+  "updatedAt": "2026-12-25",
   "members": [
     {
       "name": "Chandan Samrit",
@@ -80,6 +80,22 @@
       "linkedin": "https://linkedin.com/in/ys-raghu-057049278",
       "instagram": "https://www.instagram.com/r.a.g.h.u_7/",
       "phone": "+919390878596"
+    },
+    {
+      "name": "Nikhil Borase",
+      "status": "alumni",
+      "batch": 2024,
+      "program": "BTech, Material science and engineering",
+      "categories": [
+        "Thrower"
+      ],
+      "events": "Javelin Thrower",
+      "pb": "47.38",
+      "medals": "",
+      "photo": "nikhil-borase-2024.jpg",
+      "linkedin": "https://www.linkedin.com/in/nikhil-borse-1312711a7?utm_source=share_via&utm_content=profile&utm_medium=member_android",
+      "instagram": "https://www.instagram.com/_.nikhil_borse._?cnvx=MXN0OGlzNjR5c3Yzag==",
+      "phone": "+918329098854"
     }
   ]
 }
